@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CompEcon Group — Security Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#07090f;--bg:#0b0e18;--card:#0e1220;--card2:#111629;--card3:#141c30;
+  --line:#1c2236;--line2:#253050;--line3:#2e3d65;--line4:#3a4d78;
+  --fg:#d0daf0;--fg2:#8898c0;--fg3:#4a5880;--fg4:#2e3a58;
+  --amber:#e8a828;--amber2:#f0bc50;--amberD:rgba(232,168,40,.08);--amberG:rgba(232,168,40,.18);
+  --blue:#4da8ff;--blue2:#7ac0ff;--blueD:rgba(77,168,255,.08);--blueG:rgba(77,168,255,.16);
+  --red:#ff4a4a;--red2:#ff7070;--redD:rgba(255,74,74,.08);--redG:rgba(255,74,74,.16);
+  --green:#3dba78;--green2:#5fd499;--greenD:rgba(61,186,120,.08);
+  --purple:#9b6fff;--purpleD:rgba(155,111,255,.08);
+  --r:3px;--ease:cubic-bezier(.4,0,.2,1);
+}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--fg);font-family:'Rajdhani',sans-serif;font-weight:400;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(28,34,54,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(28,34,54,.5) 1px,transparent 1px);
+  background-size:40px 40px}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 100% 60% at 50% 0%,rgba(77,168,255,.03) 0%,transparent 60%)}
+
+/* ── HEADER ── */
+#hdr{position:relative;z-index:10;text-align:center;padding:52px 24px 40px;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(7,9,15,.98) 0%,rgba(11,14,24,.85) 100%)}
+.hdr-eye{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:400;
+  letter-spacing:4px;color:var(--amber);opacity:.75;text-transform:uppercase;margin-bottom:16px}
+.hdr-h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(44px,7vw,80px);
+  letter-spacing:4px;line-height:.9;margin-bottom:8px}
+.hdr-h1 .hl{color:var(--amber)}
+.hdr-sub{font-family:'Rajdhani',sans-serif;font-weight:300;font-size:15px;
+  color:var(--fg2);letter-spacing:2px;margin-bottom:20px}
+.hdr-tags{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tag{padding:3px 12px;border:1px solid var(--line3);border-radius:2px;
+  font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--fg3)}
+.tag.hi{border-color:rgba(232,168,40,.4);color:var(--amber);background:var(--amberD)}
+
+/* ── PROGRESS ── */
+#prog{display:flex;align-items:flex-start;justify-content:center;gap:0;
+  padding:28px 24px 0;position:relative;z-index:1}
+.pitem{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pdot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line3);
+  background:var(--card);transition:all .35s;flex-shrink:0}
+.pdot.on{background:var(--amber);border-color:var(--amber);box-shadow:0 0 10px rgba(232,168,40,.5)}
+.pdot.done{background:var(--green);border-color:var(--green)}
+.pline{width:48px;height:2px;background:var(--line);margin-top:5px;transition:background .35s;flex-shrink:0}
+.pline.done{background:var(--green)}
+.plbl{font-family:'JetBrains Mono',monospace;font-size:7px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--fg3);white-space:nowrap;text-align:center}
+.plbl.on{color:var(--amber)}
+.plbl.done{color:var(--green)}
+
+/* ── WRAP ── */
+#wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:32px 20px 80px}
+
+/* ── SECTIONS ── */
+.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  margin-bottom:12px;overflow:hidden;transition:border-color .3s,box-shadow .3s,opacity .4s}
+.sec.locked{opacity:.3;pointer-events:none;filter:grayscale(.5)}
+.sec.open{border-color:var(--amber);box-shadow:0 0 0 1px rgba(232,168,40,.1),0 6px 28px rgba(0,0,0,.4)}
+.sec.open-blue{border-color:var(--blue);box-shadow:0 0 0 1px rgba(77,168,255,.1),0 6px 28px rgba(0,0,0,.4)}
+.sec.open-red{border-color:var(--red);box-shadow:0 0 0 1px rgba(255,74,74,.1),0 6px 28px rgba(0,0,0,.4)}
+.sec.done{border-color:var(--green)}
+@keyframes popIn{0%{box-shadow:0 0 0 0 rgba(232,168,40,.5)}100%{box-shadow:0 0 0 10px rgba(0,0,0,0)}}
+.sec.popin{animation:popIn .7s var(--ease)}
+.sec-hdr{display:flex;align-items:center;gap:12px;padding:16px 20px;
+  border-bottom:1px solid var(--line)}
+.snum{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;
+  border:1.5px solid var(--line3);color:var(--fg3);flex-shrink:0;transition:all .3s}
+.sec.open .snum,.sec.open-blue .snum{border-color:var(--amber);color:var(--amber)}
+.sec.open-blue .snum{border-color:var(--blue);color:var(--blue)}
+.sec.open-red .snum{border-color:var(--red);color:var(--red)}
+.sec.done .snum{border-color:var(--green);color:var(--green);background:var(--greenD)}
+.slbl{font-size:13px;font-weight:600;letter-spacing:.5px;transition:color .3s}
+.sec.done .slbl{color:var(--green)}
+.stag{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:8px;
+  color:var(--fg3);letter-spacing:1px;opacity:.6}
+.sec.done .stag{display:none}
+.scheck{margin-left:auto;color:var(--green);font-size:15px;display:none}
+.sec.done .scheck{display:block}
+.sbody{padding:20px}
+
+/* ── FORMS ── */
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.lbl{display:block;font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;color:var(--fg3);margin-bottom:7px}
+.inp{width:100%;background:var(--card2);border:1px solid var(--line2);border-radius:2px;
+  color:var(--fg);font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:500;
+  padding:9px 12px;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+.inp:focus{border-color:var(--amber)}
+.inp::placeholder{color:var(--fg3)}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234a5880'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;cursor:pointer}
+textarea.inp{min-height:80px;resize:vertical;line-height:1.6}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* Slider */
+.slwrap{display:flex;align-items:center;gap:14px}
+input[type=range]{-webkit-appearance:none;flex:1;height:3px;border-radius:2px;outline:none;cursor:pointer;
+  background:linear-gradient(90deg,var(--amber) var(--v,50%),var(--line2) var(--v,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;
+  background:var(--amber);border-radius:50%;box-shadow:0 0 8px rgba(232,168,40,.45);cursor:pointer}
+.slval{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--amber);min-width:24px;text-align:center;line-height:1}
+
+/* Util row */
+.urow{display:flex;border:1px solid var(--line2);border-radius:2px;overflow:hidden}
+.ucell{flex:1;border-right:1px solid var(--line2)}
+.ucell:last-child{border-right:none}
+.ucell label{display:block;padding:5px 10px 2px;font-family:'JetBrains Mono',monospace;
+  font-size:7.5px;letter-spacing:1.5px;text-transform:uppercase}
+.ucell input{display:block;width:100%;background:transparent;border:none;outline:none;
+  padding:3px 10px 9px;font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700}
+.uw label{color:var(--blue)}.uw input{color:var(--blue)}
+.ur label{color:var(--red)}.ur input{color:var(--red)}
+.ud label{color:var(--amber)}.ud input{color:var(--amber)}
+
+/* Divider */
+.dv{border:none;border-top:1px solid var(--line);margin:18px 0}
+.dvlbl{display:flex;align-items:center;gap:10px;margin:18px 0}
+.dvlbl::before,.dvlbl::after{content:'';flex:1;border-top:1px solid var(--line)}
+.dvlbl span{font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--fg3);white-space:nowrap}
+
+/* ── FLEET BUILDER ── */
+.fleet-list{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.fleet-entry{background:var(--card2);border:1.5px solid var(--line2);border-radius:var(--r);overflow:hidden;
+  transition:border-color .2s}
+.fleet-entry.fe-blue{border-color:rgba(77,168,255,.25)}
+.fleet-entry.fe-red{border-color:rgba(255,74,74,.25)}
+.fleet-entry.fe-done-blue{border-color:var(--blue)}
+.fleet-entry.fe-done-red{border-color:var(--red)}
+.fe-top{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.fe-badge{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;padding:2px 8px;border-radius:1px;flex-shrink:0}
+.fe-badge-b{color:var(--blue);border:1px solid rgba(77,168,255,.35);background:var(--blueD)}
+.fe-badge-r{color:var(--red);border:1px solid rgba(255,74,74,.35);background:var(--redD)}
+.fe-select-wrap{flex:1}
+.fe-select{width:100%;background:var(--card3);border:1px solid var(--line2);border-radius:2px;
+  color:var(--fg);font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:500;
+  padding:7px 28px 7px 10px;outline:none;cursor:pointer;-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234a5880'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center}
+.fe-select:focus{border-color:var(--amber)}
+.fe-count{display:flex;align-items:center;gap:0;border:1px solid var(--line2);border-radius:2px;overflow:hidden;flex-shrink:0}
+.fcc{width:28px;height:30px;background:var(--card3);border:none;color:var(--fg2);font-size:15px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.fcc:hover{background:var(--line2);color:var(--fg)}
+.fcn{width:36px;height:30px;background:var(--card);border:none;border-left:1px solid var(--line2);
+  border-right:1px solid var(--line2);font-family:'Bebas Neue',sans-serif;font-size:18px;
+  color:var(--amber);text-align:center;display:flex;align-items:center;justify-content:center}
+.fe-remove{width:28px;height:28px;background:transparent;border:1px solid var(--line2);
+  border-radius:2px;color:var(--fg3);font-size:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.fe-remove:hover{border-color:var(--red);color:var(--red)}
+
+/* Profile row */
+.fe-profile{padding:10px 14px 0;display:none;animation:fadeIn .3s var(--ease)}
+.fe-profile.show{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ac-inline{display:flex;gap:14px;align-items:flex-start}
+.ac-stats-col{flex:1}
+.ac-name-sm{font-family:'Bebas Neue',sans-serif;font-size:18px;line-height:1.1;margin-bottom:2px}
+.ac-var-sm{font-family:'JetBrains Mono',monospace;font-size:7.5px;color:var(--fg3);margin-bottom:8px}
+.ac-bdgs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.bdg{padding:1px 7px;border-radius:1px;font-family:'JetBrains Mono',monospace;
+  font-size:7px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;border:1px solid}
+.bg{color:var(--amber);border-color:rgba(232,168,40,.3);background:var(--amberD)}
+.br{color:var(--blue2);border-color:rgba(77,168,255,.25);background:var(--blueD)}
+.bn{color:var(--green);border-color:rgba(61,186,120,.25);background:var(--greenD)}
+.sbar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.sbar-k{font-family:'JetBrains Mono',monospace;font-size:7.5px;color:var(--fg3);width:24px}
+.sbar-bg{flex:1;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.sbar-fill{height:100%;border-radius:2px;transition:width .6s var(--ease) .1s}
+.sbar-v{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:700;min-width:26px;text-align:right}
+.ac-desc-sm{font-size:11px;color:var(--fg2);line-height:1.55}
+
+/* Package strip */
+.fe-pkgs{padding:10px 14px 14px;display:none}
+.fe-pkgs.show{display:block}
+.pkg-strip{display:flex;flex-direction:column;gap:8px}
+.pkg-btn{width:100%;text-align:left;background:var(--card3);border:1.5px solid var(--line2);
+  border-radius:2px;padding:10px 12px;cursor:pointer;transition:all .2s;position:relative}
+.pkg-btn:hover{border-color:var(--line3)}
+.pkg-btn.sel-b{border-color:var(--blue);background:var(--blueD)}
+.pkg-btn.sel-r{border-color:var(--red);background:var(--redD)}
+.pkg-btn::after{content:'';position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line3)}
+.pkg-btn.sel-b::after{background:var(--blue);border-color:var(--blue);box-shadow:0 0 6px rgba(77,168,255,.5)}
+.pkg-btn.sel-r::after{background:var(--red);border-color:var(--red);box-shadow:0 0 6px rgba(255,74,74,.5)}
+.pkg-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.pkg-lbl{font-size:12px;font-weight:700;letter-spacing:.3px}
+.pkg-chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:3px}
+.chip{padding:1px 6px;border-radius:1px;font-family:'JetBrains Mono',monospace;
+  font-size:7px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border:1px solid}
+.ch-h{color:var(--fg3);border-color:var(--line3);background:rgba(74,88,128,.08)}
+.ch-b{color:var(--blue2);border-color:rgba(77,168,255,.3);background:var(--blueD)}
+.ch-w{color:var(--amber2);border-color:rgba(232,168,40,.3);background:var(--amberD)}
+.ch-s{color:#ff9940;border-color:rgba(255,153,64,.3);background:rgba(255,153,64,.05)}
+.ch-e{color:#c080ff;border-color:rgba(192,128,255,.3);background:rgba(192,128,255,.05)}
+.ch-c{color:var(--green);border-color:rgba(61,186,120,.3);background:var(--greenD)}
+.pkg-weap{font-family:'JetBrains Mono',monospace;font-size:7.5px;color:var(--fg3);line-height:1.7}
+.pkg-note{font-size:10px;color:var(--fg3);line-height:1.45;margin-top:3px}
+
+/* Add button */
+.add-btn{width:100%;padding:10px;background:transparent;border:1.5px dashed var(--line2);
+  border-radius:var(--r);color:var(--fg3);font-family:'JetBrains Mono',monospace;
+  font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.add-btn:hover{border-color:var(--line4);color:var(--fg2);background:var(--card2)}
+.add-btn-b:hover{border-color:rgba(77,168,255,.4);color:var(--blue)}
+.add-btn-r:hover{border-color:rgba(255,74,74,.4);color:var(--red)}
+
+/* Fleet summary chips */
+.fleet-summary{background:var(--card2);border:1px solid var(--line2);border-radius:var(--r);
+  padding:12px 14px;display:none;margin-top:10px}
+.fleet-summary.show{display:block}
+.fs-title{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--fg3);margin-bottom:8px}
+.fs-list{display:flex;flex-direction:column;gap:4px}
+.fs-row{display:flex;align-items:center;gap:8px;font-size:11px}
+.fs-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.fs-actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.sc-warn{background:rgba(232,168,40,.08);border:1px solid rgba(232,168,40,.25);
+  border-radius:2px;padding:8px 12px;margin-top:10px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--amber);
+  display:none;line-height:1.6}
+.sc-warn.show{display:block}
+
+/* ── ANALYSIS SECTION ── */
+.matchup-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:16px}
+.fbox{background:var(--card2);border-radius:var(--r);padding:18px;text-align:center}
+.fbox.fb{border:1px solid rgba(77,168,255,.3);background:var(--blueD)}
+.fbox.fr{border:1px solid rgba(255,74,74,.3);background:var(--redD)}
+.fbox-num{font-family:'Bebas Neue',sans-serif;font-size:44px;line-height:1}
+.fb .fbox-num{color:var(--blue)}.fr .fbox-num{color:var(--red)}
+.fbox-types{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.fbox-t{font-size:11px;font-weight:600;letter-spacing:.3px}
+.fbox-sub{font-family:'JetBrains Mono',monospace;font-size:7.5px;color:var(--fg3);margin-top:4px}
+.vs-col{text-align:center}
+.vst{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--fg3);letter-spacing:2px}
+
+.adv-panel{background:var(--card2);border:1px solid var(--line2);border-radius:var(--r);
+  padding:16px 18px;margin-bottom:14px}
+.advt{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--fg3);margin-bottom:12px}
+.adv-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.adv-row:last-child{margin-bottom:0}
+.adv-k{font-family:'JetBrains Mono',monospace;font-size:8.5px;color:var(--fg2);width:96px;flex-shrink:0}
+.adv-tr{flex:1;height:5px;background:var(--line);border-radius:3px;position:relative}
+.adv-mid{position:absolute;left:50%;top:-4px;width:1.5px;height:13px;background:var(--line3);transform:translateX(-50%)}
+.adv-fill{position:absolute;top:0;height:100%;border-radius:3px}
+.adv-sc{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;min-width:72px;text-align:right}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.sttile{background:var(--card2);border:1px solid var(--line2);border-radius:var(--r);padding:12px;text-align:center}
+.stbig{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--amber);line-height:1}
+.stsm{font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--fg3);margin-top:3px}
+.sttile.warn-tile .stbig{color:var(--red)}
+
+.acts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.acts-box{background:var(--card2);border:1px solid var(--line2);border-radius:var(--r);padding:12px 14px}
+.acts-box-t{font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:8px}
+.acts-box.ab .acts-box-t{color:var(--blue)}.acts-box.ar .acts-box-t{color:var(--red)}
+.act-line{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--fg2)}
+.act-line:last-child{margin-bottom:0}
+.act-sub{font-size:8px;color:var(--fg3);margin-left:4px}
+
+/* Buttons */
+.btn{padding:9px 22px;border:1.5px solid;border-radius:2px;font-family:'Rajdhani',sans-serif;
+  font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.btn-amber{color:var(--amber);border-color:rgba(232,168,40,.45);background:var(--amberD)}
+.btn-amber:hover{background:var(--amberG);box-shadow:0 0 18px rgba(232,168,40,.2)}
+.btn-ghost{color:var(--fg3);border-color:var(--line2);background:transparent}
+.btn-ghost:hover{border-color:var(--line3);color:var(--fg2)}
+.btn-blue{color:var(--blue);border-color:rgba(77,168,255,.35);background:var(--blueD)}
+.btn-blue:hover{background:var(--blueG)}
+.btn-green{color:var(--green);border-color:rgba(61,186,120,.35);background:var(--greenD)}
+.btn-green:hover{background:rgba(61,186,120,.18)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+
+/* JSON output */
+.json-wrap{background:#050709;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
+.json-bar{background:var(--card2);border-bottom:1px solid var(--line2);
+  padding:8px 14px;display:flex;align-items:center;gap:10px}
+.json-fn{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--fg3)}
+.json-meta{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:8.5px;color:var(--fg3)}
+.json-code{padding:16px;overflow:auto;max-height:480px;
+  font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.7}
+.json-code::-webkit-scrollbar{width:4px}
+.json-code::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px}
+.jk{color:#7ec9f5}.js{color:#ce9178}.jn{color:#b8d7a3}.jb{color:#569cd6}
+
+@media(max-width:680px){
+  .matchup-grid{grid-template-columns:1fr}
+  .vs-col{display:none}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .acts-grid{grid-template-columns:1fr}
+  .g2,.g3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div class="hdr-eye">Computational Economics · Security Games · Game Theory Applications</div>
+  <div class="hdr-h1">CompEcon Group<br><span class="hl">Security Games</span></div>
+  <div class="hdr-sub">Wargame JSON Configuration Builder — Air Campaign Module v3.0</div>
+  <div class="hdr-tags">
+    <div class="tag hi">IAF Context · Multi-Type Fleets</div>
+    <div class="tag">SPNE / CFR Compatible</div>
+    <div class="tag">Poisson-Lanchester Model</div>
+    <div class="tag">Mixed-Fleet State Space</div>
+  </div>
+</div>
+
+<div id="prog">
+  <div class="pitem"><div class="pdot on" id="pd0"></div><div class="plbl on" id="pl0">Mission</div></div>
+  <div class="pline" id="pc0"></div>
+  <div class="pitem"><div class="pdot" id="pd1"></div><div class="plbl" id="pl1">Blue Fleet</div></div>
+  <div class="pline" id="pc1"></div>
+  <div class="pitem"><div class="pdot" id="pd2"></div><div class="plbl" id="pl2">Red Fleet</div></div>
+  <div class="pline" id="pc2"></div>
+  <div class="pitem"><div class="pdot" id="pd3"></div><div class="plbl" id="pl3">Generate</div></div>
+</div>
+
+<div id="wrap">
+
+<!-- ══ SECTION 1: MISSION ══ -->
+<div class="sec open" id="s-mission">
+  <div class="sec-hdr">
+    <div class="snum">01</div>
+    <div class="slbl">Mission Parameters</div>
+    <div class="stag">START HERE</div>
+    <div class="scheck">✓</div>
+  </div>
+  <div class="sbody">
+    <div class="g2">
+      <div class="field"><label class="lbl">Game Identifier</label>
+        <input class="inp" id="f-name" value="iaf_airspace_superiority"></div>
+      <div class="field"><label class="lbl">Theater</label>
+        <input class="inp" id="f-theater" value="Indo-Pakistani contested airspace — peer vs. peer"></div>
+    </div>
+    <div class="g2">
+      <div class="field"><label class="lbl">Player 1 (Blue)</label><input class="inp" id="f-p1" value="BLUE"></div>
+      <div class="field"><label class="lbl">Player 2 (Red)</label><input class="inp" id="f-p2" value="RED"></div>
+    </div>
+    <div class="field"><label class="lbl">Max Rounds</label>
+      <div class="slwrap">
+        <input type="range" id="f-rounds" min="2" max="6" value="4" oninput="onRound(this)">
+        <div class="slval" id="rv">4</div>
+      </div>
+    </div>
+    <div class="field"><label class="lbl">Terminal Utilities</label>
+      <div class="urow">
+        <div class="ucell uw"><label>Blue Win</label><input type="number" id="fu-bw" value="2" step=".5"></div>
+        <div class="ucell ur"><label>Red Win</label><input type="number" id="fu-rw" value="-2" step=".5"></div>
+        <div class="ucell ud"><label>Draw</label><input type="number" id="fu-d" value="0" step=".5"></div>
+      </div>
+    </div>
+    <div class="field"><label class="lbl">Scenario Description</label>
+      <textarea class="inp" id="f-desc">Two-player zero-sum air-campaign game set in contested Indo-Pakistani airspace.
+Resources tracked: fighter aircraft committed per engagement cycle.
+Simultaneous moves — neither side observes the opponent before declaring.
+Historical calibration: Kargil 1999, IAF-PAF exchange ratios, RAND peer-BVR studies 2022.</textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SECTION 2: BLUE FLEET ══ -->
+<div class="sec open-blue" id="s-blue">
+  <div class="sec-hdr">
+    <div class="snum">02</div>
+    <div class="slbl">Blue Force — <span style="color:var(--blue)">IAF Fleet</span></div>
+    <div class="stag">ADD AIRCRAFT TYPES</div>
+    <div class="scheck">✓</div>
+  </div>
+  <div class="sbody">
+    <div class="fleet-list" id="fl-BLUE"></div>
+    <button class="add-btn add-btn-b" onclick="addEntry('BLUE')">
+      <span style="font-size:14px">+</span> Add Aircraft Type
+    </button>
+    <div class="fleet-summary" id="fs-BLUE">
+      <div class="fs-title">Blue Fleet Summary</div>
+      <div class="fs-list" id="fs-list-BLUE"></div>
+      <div class="dvlbl"><span>Combined Actions</span></div>
+      <div class="fs-actions" id="fs-acts-BLUE"></div>
+    </div>
+    <div class="sc-warn" id="scw-BLUE"></div>
+  </div>
+</div>
+
+<!-- ══ SECTION 3: RED FLEET ══ -->
+<div class="sec locked" id="s-red">
+  <div class="sec-hdr">
+    <div class="snum">03</div>
+    <div class="slbl">Red Force — <span style="color:var(--red)">Adversary Fleet</span></div>
+    <div class="stag">ADD AIRCRAFT TYPES</div>
+    <div class="scheck">✓</div>
+  </div>
+  <div class="sbody">
+    <div class="fleet-list" id="fl-RED"></div>
+    <button class="add-btn add-btn-r" onclick="addEntry('RED')">
+      <span style="font-size:14px">+</span> Add Aircraft Type
+    </button>
+    <div class="fleet-summary" id="fs-RED">
+      <div class="fs-title">Red Fleet Summary</div>
+      <div class="fs-list" id="fs-list-RED"></div>
+      <div class="dvlbl"><span>Combined Actions</span></div>
+      <div class="fs-actions" id="fs-acts-RED"></div>
+    </div>
+    <div class="sc-warn" id="scw-RED"></div>
+  </div>
+</div>
+
+<!-- ══ SECTION 4: ANALYSIS + GENERATE ══ -->
+<div class="sec locked" id="s-gen">
+  <div class="sec-hdr">
+    <div class="snum">04</div>
+    <div class="slbl">Force Analysis &amp; JSON Generation</div>
+    <div class="stag">AUTO-UPDATES</div>
+    <div class="scheck">✓</div>
+  </div>
+  <div class="sbody">
+    <div id="analysis-wrap">
+      <div class="matchup-grid" id="matchup-grid"></div>
+      <div class="adv-panel" id="adv-panel"></div>
+      <div class="stats-row" id="stats-row"></div>
+      <div class="acts-grid" id="acts-grid"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-amber" onclick="doGenerate()">⚡ Generate JSON</button>
+      <button class="btn btn-ghost" onclick="resetAll()">↺ Reset All</button>
+    </div>
+    <div id="json-out" style="display:none">
+      <div class="json-wrap">
+        <div class="json-bar">
+          <div class="json-fn" id="jfn">game.json</div>
+          <div class="json-meta" id="jmeta"></div>
+        </div>
+        <div class="json-code" id="jcode"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-amber" onclick="dlJSON()">↓ Download JSON</button>
+        <button class="btn btn-blue" onclick="dlLogic()">↓ Download Logic</button>
+        <button class="btn btn-ghost" onclick="cpJSON()">⎘ Copy</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!--/wrap-->
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DATABASES
+// ═══════════════════════════════════════════════════════════════════
+const AC = {
+  BLUE:[
+    {id:'rafale',  name:'Rafale',      var:'Rafale EH/DH (IAF)',         nat:'France/India', gen:4.5,role:'Multirole',
+     bvr:.92,wvr:.88,ew:.88,
+     desc:'4.5-gen multirole with SPECTRA EW and Meteor BVRAAM. IAF\'s primary air-superiority asset. Meteor ramjet gives the largest No-Escape Zone of any BVR missile in operational service.',
+     pkgs:['BVR_METEOR','CAP_MICA','STRIKE_SCALP','SEAD_DEAD']},
+    {id:'su30mki', name:'Su-30MKI',    var:'Su-30MKI (IAF)',              nat:'Russia/India',  gen:4,  role:'Air Superiority',
+     bvr:.78,wvr:.85,ew:.72,
+     desc:'Heavy supermaneuverable fighter with thrust-vector control. Carries BrahMos supersonic cruise missile. Largest IAF fleet type. BARS PESA/AESA radar variants.',
+     pkgs:['BVR_R77','CAP_R73','STRIKE_BRAHMOS','SEAD_KH31P']},
+    {id:'tejas',   name:'Tejas Mk1A', var:'Tejas Mk1A (IAF)',            nat:'India',         gen:4,  role:'Light Multirole',
+     bvr:.72,wvr:.80,ew:.65,
+     desc:'Indigenous LCA with EL/M-2052 AESA radar. Derby/Python-5 BVR+WVR. Low RCS composite airframe. Lighter and more agile than heavy fighters.',
+     pkgs:['BVR_DERBY','CAP_PYTHON5','STRIKE_SPICE']},
+    {id:'mirage2k',name:'Mirage 2000', var:'Mirage 2000I/TI (IAF)',       nat:'France/India',  gen:4,  role:'Interceptor/Strike',
+     bvr:.78,wvr:.75,ew:.60,
+     desc:'Battle-proven — used in Kargil 1999 and Balakot 2019. Super 530D active-radar BVR. High-altitude SNECMA M53 engine performance.',
+     pkgs:['BVR_S530','CAP_MAGIC2','STRIKE_SPICE2K']},
+    {id:'mig29',   name:'MiG-29UPG',  var:'MiG-29UPG (IAF)',             nat:'Russia/India',  gen:4,  role:'Air Superiority',
+     bvr:.74,wvr:.83,ew:.68,
+     desc:'Upgraded Fulcrum with AESA radar and R-77-1 active BVR. OLS-UEM IRST for passive tracking. Strong WVR. Used in QRA/intercept role.',
+     pkgs:['BVR_R77','CAP_R73']}
+  ],
+  RED:[
+    {id:'f16blk52',name:'F-16 Blk 52+',var:'F-16 Block 52+ (PAF)',       nat:'USA/Pakistan',  gen:4.5,role:'Multirole',
+     bvr:.85,wvr:.84,ew:.78,
+     desc:'PAF primary fighter. AIM-120C AMRAAM ~75 km. JHMCS + AIM-9X WVR. APG-68V9 radar. 75+ in service. Used in Operation Swift Retort 2019.',
+     pkgs:['BVR_AIM120C','CAP_AIM9X','STRIKE_AGM65','SEAD_HARM']},
+    {id:'jf17blk3',name:'JF-17 Blk III',var:'JF-17 Thunder Block III (PAF)',nat:'Pak/China',  gen:4,  role:'Multirole',
+     bvr:.76,wvr:.74,ew:.68,
+     desc:'KLJ-7A AESA radar + PL-15E active BVR (~145 km). HMDS + PL-10 WVR. 60%+ of PAF combat fleet. Genuine capability leap over previous blocks.',
+     pkgs:['BVR_PL15E','CAP_PL10','STRIKE_C802A']},
+    {id:'j10ce',   name:'J-10CE',       var:'J-10CE (export adversary)',  nat:'China',         gen:4.5,role:'Air Superiority',
+     bvr:.83,wvr:.78,ew:.75,
+     desc:'AESA-equipped single-engine fighter. PL-15 gives very long BVR reach (145–200 km). Vector-thrust TVC option. Comparable generation to Rafale in avionics.',
+     pkgs:['BVR_PL15','CAP_PL10','SEAD_YJ91']},
+    {id:'j11b',    name:'J-11B',        var:'J-11B (adversary)',           nat:'China',         gen:4,  role:'Air Superiority',
+     bvr:.79,wvr:.81,ew:.65,
+     desc:'Chinese Su-27 derivative. Heavy fighter with PL-12 (SD-10) active radar BVR. High missile count. Lower avionics standard than J-10CE.',
+     pkgs:['BVR_PL12','CAP_PL8']},
+    {id:'mir3paf', name:'Mirage III/V', var:'Mirage III/ROSE (PAF)',       nat:'France/Pak',    gen:3,  role:'Strike/Intercept',
+     bvr:.52,wvr:.68,ew:.38,
+     desc:'ROSE-modernised legacy fleet. Super 530F SARH BVR. R.550 Magic WVR. Limited BVR vs 4th-gen. Primarily used for ground attack and standoff strike.',
+     pkgs:['BVR_MATRA','CAP_MAGIC1','STRIKE_AM39']}
+  ]
+};
+
+// Packages: label, weapons[], actions[], bvr_kill, wvr_kill, bq (BVR qty/AC), ewb (EW boost), note
+const PKG = {
+  BVR_METEOR: {label:'BVR · Meteor',       w:['Meteor ×4','MICA-EM ×2','MICA-IR ×2','Gun'],
+    a:['HOLD','BVR_METEOR','WVR_DOGFIGHT'],          bvr:.75,wvr:.65,bq:4,ewb:0,
+    note:'Meteor ramjet NEZ ~60km — largest in service. Optimal BVR first-kill chain.'},
+  CAP_MICA:   {label:'CAP · MICA',         w:['MICA-EM ×4','MICA-IR ×4','Gun'],
+    a:['HOLD','WVR_DOGFIGHT','CAP_PATROL'],           bvr:.62,wvr:.70,bq:4,ewb:.05,
+    note:'Close-combat patrol. SPECTRA EW fully active. Defensive airspace control.'},
+  STRIKE_SCALP:{label:'Strike · SCALP/EG', w:['SCALP-EG ×2','MICA-EM ×2','MICA-IR ×2'],
+    a:['HOLD','GROUND_STRIKE','WVR_DOGFIGHT'],        bvr:.45,wvr:.60,bq:2,ewb:0,
+    note:'Deep-strike cruise ~500 km. Reduced air-to-air — escort required.'},
+  SEAD_DEAD:  {label:'SEAD · SPECTRA',     w:['AASM Hammer ×4','MICA-EM ×2','Jammer Pod'],
+    a:['HOLD','SEAD_MISSION','WVR_DOGFIGHT'],         bvr:.40,wvr:.55,bq:2,ewb:.15,
+    note:'SPECTRA active jamming + AASM munitions. Degrades adversary SAM/radar.'},
+  BVR_R77:    {label:'BVR · R-77-1',       w:['R-77-1 ×6','R-73 ×2','Gun'],
+    a:['HOLD','BVR_R77','WVR_DOGFIGHT'],             bvr:.65,wvr:.62,bq:6,ewb:0,
+    note:'High-volume BVR. 6 missiles/aircraft. R-77-1 grid fins — manoeuvring advantage.'},
+  CAP_R73:    {label:'CAP · R-73 WVR',     w:['R-73 ×6','R-77 ×2','Gun'],
+    a:['HOLD','WVR_DOGFIGHT','CAP_PATROL'],           bvr:.50,wvr:.78,bq:2,ewb:0,
+    note:'TVC + HMS cueing. Su-30MKI supermaneuverability dominates WVR.'},
+  STRIKE_BRAHMOS:{label:'Strike · BrahMos',w:['BrahMos-A ×1','R-73 ×2','Gun'],
+    a:['HOLD','GROUND_STRIKE','WVR_DOGFIGHT'],        bvr:.30,wvr:.55,bq:1,ewb:0,
+    note:'Mach 3 terminal dive. Pk<15% for intercept. Reduces air-to-air capacity.'},
+  SEAD_KH31P: {label:'SEAD · Kh-31P',      w:['Kh-31P ×4','R-73 ×2','Sorbtsiya-M Pod'],
+    a:['HOLD','SEAD_MISSION','WVR_DOGFIGHT'],         bvr:.35,wvr:.55,bq:2,ewb:.12,
+    note:'Anti-radiation + Sorbtsiya jamming. Effective vs PAF AWACS/SAM radars.'},
+  BVR_DERBY:  {label:'BVR · Derby',         w:['Derby ×4','Python-5 ×2','Gun'],
+    a:['HOLD','BVR_DERBY','WVR_DOGFIGHT'],            bvr:.63,wvr:.68,bq:4,ewb:0,
+    note:'Tejas Mk1A primary. EL/M-2052 AESA targeting. Derby ~50km range.'},
+  CAP_PYTHON5:{label:'CAP · Python-5',     w:['Python-5 ×4','Derby ×2','Gun'],
+    a:['HOLD','WVR_DOGFIGHT','CAP_PATROL'],           bvr:.52,wvr:.72,bq:2,ewb:0,
+    note:'360° shoot incl. rear-aspect. Low-RCS Tejas composite airframe.'},
+  STRIKE_SPICE:{label:'Strike · Spice-250', w:['Spice-250 ×4','Derby ×2','Gun'],
+    a:['HOLD','GROUND_STRIKE','WVR_DOGFIGHT'],        bvr:.42,wvr:.55,bq:2,ewb:0,
+    note:'GPS/EO-guided ~100km standoff. Home-on-GPS-jam capability.'},
+  BVR_S530:   {label:'BVR · Super 530D',   w:['Super 530D ×2','Magic-II ×2','Gun'],
+    a:['HOLD','BVR_S530','WVR_DOGFIGHT'],             bvr:.55,wvr:.63,bq:2,ewb:0,
+    note:'SARH — requires radar lock until impact. Limits multi-target engagement.'},
+  CAP_MAGIC2: {label:'CAP · Magic-II',     w:['Magic-II ×4','Super 530D ×1','Gun'],
+    a:['HOLD','WVR_DOGFIGHT','CAP_PATROL'],           bvr:.45,wvr:.68,bq:1,ewb:0,
+    note:'Used in Kargil 1999 air defence. Good all-aspect WVR IR performance.'},
+  STRIKE_SPICE2K:{label:'Strike · Spice-2000',w:['Spice-2000 ×2','Magic-II ×2','Gun'],
+    a:['HOLD','GROUND_STRIKE','WVR_DOGFIGHT'],        bvr:.35,wvr:.60,bq:1,ewb:0,
+    note:'Proven Balakot 2019. 900kg penetrator. GPS/EO guided. 80km standoff.'},
+  BVR_AIM120C:{label:'BVR · AIM-120C',     w:['AIM-120C-5 ×6','AIM-9X ×2','20mm M61'],
+    a:['HOLD','BVR_AIM120','WVR_DOGFIGHT'],           bvr:.68,wvr:.65,bq:6,ewb:0,
+    note:'AIM-120C-5 ~75km active seeker. High launch-and-leave capability.'},
+  CAP_AIM9X:  {label:'CAP · AIM-9X',       w:['AIM-9X Blk II ×4','AIM-120C ×2','20mm M61'],
+    a:['HOLD','WVR_DOGFIGHT','CAP_PATROL'],           bvr:.55,wvr:.74,bq:2,ewb:0,
+    note:'90° off-boresight via JHMCS. F-16 9g turn rate formidable opponent.'},
+  STRIKE_AGM65:{label:'Strike · AGM-65',   w:['AGM-65G ×4','AIM-120C ×2','AIM-9X ×2'],
+    a:['HOLD','GROUND_STRIKE','WVR_DOGFIGHT'],        bvr:.40,wvr:.62,bq:2,ewb:0,
+    note:'EO-guided against armour/radars/shelters. Reduced BVR in strike config.'},
+  SEAD_HARM:  {label:'SEAD · AGM-88 HARM', w:['AGM-88C ×4','AIM-9X ×2','ALQ-184 Pod'],
+    a:['HOLD','SEAD_MISSION','WVR_DOGFIGHT'],         bvr:.35,wvr:.58,bq:2,ewb:.18,
+    note:'Passive radiation homing. Kosovo 1999: F-16CJ suppressed Yugoslav IADS in 48h.'},
+  BVR_PL15E:  {label:'BVR · PL-15E',       w:['PL-15E ×4','PL-10 ×2','GSh-23'],
+    a:['HOLD','BVR_PL15E','WVR_DOGFIGHT'],            bvr:.70,wvr:.63,bq:4,ewb:0,
+    note:'JF-17 Blk III flagship. ~145km range. KLJ-7A AESA. Genuine leap over prev. PAF BVR.'},
+  CAP_PL10:   {label:'CAP · PL-10',        w:['PL-10 ×4','PL-15/12 ×2','Gun'],
+    a:['HOLD','WVR_DOGFIGHT','CAP_PATROL'],           bvr:.50,wvr:.70,bq:2,ewb:0,
+    note:'PL-10 LOAL + HMDS. Comparable to AIM-9X. Top-tier WVR missile.'},
+  STRIKE_C802A:{label:'Strike · C-802A',   w:['C-802A ×2','PL-10 ×2','Gun'],
+    a:['HOLD','GROUND_STRIKE','WVR_DOGFIGHT'],        bvr:.35,wvr:.60,bq:1,ewb:0,
+    note:'Active-radar cruise ~180km. PAF maritime strike. Escort essential.'},
+  BVR_PL15:   {label:'BVR · PL-15',        w:['PL-15 ×4','PL-10 ×2','Gun'],
+    a:['HOLD','BVR_PL15','WVR_DOGFIGHT'],             bvr:.72,wvr:.65,bq:4,ewb:0,
+    note:'J-10CE primary. Est. 145–200km range. AESA with high processing.'},
+  SEAD_YJ91:  {label:'SEAD · YJ-91',       w:['YJ-91 ×3','PL-10 ×2','EW Pod'],
+    a:['HOLD','SEAD_MISSION','WVR_DOGFIGHT'],         bvr:.38,wvr:.60,bq:2,ewb:.15,
+    note:'YJ-91 (Kh-31P derivative). Homes on IAF radar/AWACS. ~55–65% suppression/engagement.'},
+  BVR_PL12:   {label:'BVR · PL-12 SD-10',  w:['PL-12 SD-10 ×6','PL-8 ×2','Gun'],
+    a:['HOLD','BVR_PL12','WVR_DOGFIGHT'],             bvr:.64,wvr:.60,bq:6,ewb:0,
+    note:'J-11B standard. ~70km active. High count (6 BVR/AC). Large airframe absorbs damage.'},
+  CAP_PL8:    {label:'CAP · PL-8',         w:['PL-8 ×4','PL-12 ×2','Gun'],
+    a:['HOLD','WVR_DOGFIGHT','CAP_PATROL'],           bvr:.50,wvr:.65,bq:2,ewb:0,
+    note:'J-11B patrol. PL-8 IR (Python-3 derivative). AL-31F supermaneuverability.'},
+  BVR_MATRA:  {label:'BVR · Super 530F',   w:['Super 530F ×2','R.550 Magic ×2','DEFA 30mm'],
+    a:['HOLD','BVR_MATRA','WVR_DOGFIGHT'],            bvr:.44,wvr:.60,bq:2,ewb:0,
+    note:'ROSE Mirage III. Super 530F SARH — significantly inferior to 4th-gen active seekers.'},
+  CAP_MAGIC1: {label:'CAP · R.550 Magic',  w:['R.550 Magic ×4','Super 530F ×1','DEFA 30mm'],
+    a:['HOLD','WVR_DOGFIGHT','CAP_PATROL'],           bvr:.38,wvr:.62,bq:1,ewb:0,
+    note:'WVR intercept. Magic ≈ AIM-9L era. Delta-wing sustained high-g.'},
+  STRIKE_AM39:{label:'Strike · AM.39',     w:['AM.39 Exocet ×2','Magic ×2'],
+    a:['HOLD','GROUND_STRIKE','WVR_DOGFIGHT'],        bvr:.30,wvr:.55,bq:1,ewb:0,
+    note:'Maritime anti-ship. Sea-skimming 15m. Falklands 1982 proven.'}
+};
+
+// Matchup factors MF[blueId][redId]  (>1 = blue BVR advantage)
+const MF = {
+  rafale:   {f16blk52:1.28,jf17blk3:1.22,j10ce:1.06,j11b:1.18,mir3paf:1.65},
+  su30mki:  {f16blk52:0.96,jf17blk3:1.12,j10ce:0.88,j11b:1.02,mir3paf:1.45},
+  tejas:    {f16blk52:0.82,jf17blk3:0.96,j10ce:0.80,j11b:0.90,mir3paf:1.35},
+  mirage2k: {f16blk52:0.88,jf17blk3:0.95,j10ce:0.82,j11b:0.91,mir3paf:1.38},
+  mig29:    {f16blk52:0.90,jf17blk3:1.05,j10ce:0.84,j11b:0.95,mir3paf:1.40}
+};
+
+// Action type map
+const AT = {HOLD:'hold',WVR_DOGFIGHT:'wvr',CAP_PATROL:'cap',GROUND_STRIKE:'strike',SEAD_MISSION:'sead',
+  BVR_METEOR:'bvr',BVR_R77:'bvr',BVR_DERBY:'bvr',BVR_S530:'bvr',BVR_AIM120:'bvr',
+  BVR_PL15E:'bvr',BVR_PL15:'bvr',BVR_PL12:'bvr',BVR_MATRA:'bvr'};
+
+// Interaction modifiers [bm, rm]
+const IM = {
+  'bvr-bvr':[1.00,1.00],'bvr-hold':[1.40,0.00],'bvr-cap':[1.20,0.40],
+  'bvr-wvr':[1.30,0.55],'bvr-strike':[0.90,0.42],'bvr-sead':[1.05,0.55],
+  'hold-hold':[0.00,0.00],'hold-bvr':[0.00,1.40],'hold-cap':[0.00,0.50],
+  'hold-wvr':[0.00,0.80],'hold-strike':[0.00,0.70],'hold-sead':[0.00,0.60],
+  'wvr-wvr':[1.00,1.00],'wvr-bvr':[0.55,1.30],'wvr-hold':[1.25,0.00],
+  'wvr-cap':[1.10,0.85],'wvr-strike':[0.60,0.40],'wvr-sead':[0.80,0.55],
+  'cap-bvr':[0.40,1.20],'cap-hold':[0.50,0.00],'cap-cap':[0.85,0.85],
+  'cap-wvr':[0.85,1.10],'cap-strike':[0.55,0.65],'cap-sead':[0.65,0.60],
+  'strike-bvr':[0.42,0.90],'strike-hold':[0.72,0.00],'strike-cap':[0.65,0.55],
+  'strike-wvr':[0.40,0.60],'strike-strike':[0.65,0.65],'strike-sead':[0.55,0.55],
+  'sead-bvr':[0.55,1.05],'sead-hold':[0.60,0.00],'sead-cap':[0.60,0.65],
+  'sead-wvr':[0.55,0.80],'sead-strike':[0.55,0.55],'sead-sead':[0.50,0.50]
+};
+function getMod(ba,ra){
+  const bt=AT[ba]||'hold',rt=AT[ra]||'hold';
+  return IM[bt+'-'+rt]||IM[rt+'-'+bt]||[0,0];
+}
+
+// Poisson PMF
+const LF=[0];for(let i=1;i<=60;i++)LF.push(LF[i-1]+Math.log(i));
+function lf(n){return n<=60?LF[n]:n*Math.log(n)-n+.5*Math.log(2*Math.PI*n)}
+function pPMF(lam,k){if(k<0)return 0;if(lam<=0)return k===0?1:0;return Math.exp(-lam+k*Math.log(lam+1e-12)-lf(k))}
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+const FLEET = {BLUE:[],RED:[]};
+let _eid = 0;
+let _genJSON = null, _genLogic = null;
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT + HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function chipClass(a){
+  const t=AT[a]||'hold';
+  return {hold:'ch-h',bvr:'ch-b',wvr:'ch-w',cap:'ch-c',strike:'ch-s',sead:'ch-e'}[t]||'ch-h';
+}
+function fleetReady(side){return FLEET[side].length>0&&FLEET[side].every(e=>e.acId&&e.pkgId)}
+function onRound(el){
+  document.getElementById('rv').textContent=el.value;
+  el.style.setProperty('--v',((el.value-2)/4*100)+'%');
+}
+(()=>{const r=document.getElementById('f-rounds');r.style.setProperty('--v','50%')})();
+
+// ═══════════════════════════════════════════════════════════════════
+// PROGRESS
+// ═══════════════════════════════════════════════════════════════════
+function updateProgress(){
+  const stages=[true,fleetReady('BLUE'),fleetReady('RED'),fleetReady('BLUE')&&fleetReady('RED')];
+  const dots=['pd0','pd1','pd2','pd3'],lbls=['pl0','pl1','pl2','pl3'],lines=['pc0','pc1','pc2'];
+  stages.forEach((s,i)=>{
+    const done = stages.slice(i+1).some(Boolean)||false;
+    const onNow = s && !stages.slice(i+1).some(Boolean);
+    document.getElementById(dots[i]).className='pdot'+(s&&(i<3&&stages[i+1])?' done':s?' on':'');
+    const le=document.getElementById(lbls[i]);
+    le.className='plbl'+(s&&(i<3&&stages[i+1])?'done':s?' on':'');
+    if(i<3) document.getElementById(lines[i]).className='prog-line'+(stages[i+1]?' done':'');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FLEET ENTRY MANAGEMENT
+// ═══════════════════════════════════════════════════════════════════
+function addEntry(side){
+  const eid = _eid++;
+  FLEET[side].push({eid,acId:null,count:3,pkgId:null});
+  renderFleet(side);
+  // Scroll to new entry
+  setTimeout(()=>{
+    const el=document.getElementById('fe-'+eid);
+    if(el) el.scrollIntoView({behavior:'smooth',block:'nearest'});
+  },100);
+}
+
+function removeEntry(side, eid){
+  FLEET[side] = FLEET[side].filter(e=>e.eid!==eid);
+  renderFleet(side);
+  onFleetChange(side);
+}
+
+function renderFleet(side){
+  const list = document.getElementById('fl-'+side);
+  const db = AC[side];
+  const cls = side==='BLUE'?'fe-badge-b':'fe-badge-r';
+  list.innerHTML = FLEET[side].map((e,idx)=>`
+    <div class="fleet-entry ${e.pkgId?(side==='BLUE'?'fe-done-blue':'fe-done-red'):(e.acId?'fe-'+side.toLowerCase():'')}" id="fe-${e.eid}">
+      <div class="fe-top">
+        <span class="fe-badge ${cls}">#${idx+1}</span>
+        <div class="fe-select-wrap">
+          <select class="fe-select" onchange="onSelectAC('${side}',${e.eid},this.value)">
+            <option value="">— Select aircraft —</option>
+            ${db.map(ac=>`<option value="${ac.id}" ${e.acId===ac.id?'selected':''}>${ac.name} · Gen ${ac.gen} · ${ac.role}</option>`).join('')}
+          </select>
+        </div>
+        <div class="fe-count">
+          <button class="fcc" onclick="changeCount('${side}',${e.eid},-1)">−</button>
+          <div class="fcn" id="fcn-${e.eid}">${e.count}</div>
+          <button class="fcc" onclick="changeCount('${side}',${e.eid},+1)">+</button>
+        </div>
+        <button class="fe-remove" onclick="removeEntry('${side}',${e.eid})">✕</button>
+      </div>
+      <div class="fe-profile ${e.acId?'show':''}" id="fp-${e.eid}"></div>
+      <div class="fe-pkgs ${e.acId?'show':''}" id="fpkg-${e.eid}"></div>
+    </div>`).join('');
+  // Re-render profiles for entries with acId
+  FLEET[side].forEach(e=>{
+    if(e.acId) renderProfile(side, e);
+  });
+}
+
+function onSelectAC(side, eid, acId){
+  const entry = FLEET[side].find(e=>e.eid===eid);
+  if(!entry) return;
+  entry.acId = acId||null;
+  entry.pkgId = null;
+  if(!acId){
+    document.getElementById('fp-'+eid).className='fe-profile';
+    document.getElementById('fpkg-'+eid).className='fe-pkgs';
+    onFleetChange(side);
+    return;
+  }
+  document.getElementById('fp-'+eid).className='fe-profile show';
+  document.getElementById('fpkg-'+eid).className='fe-pkgs show';
+  renderProfile(side, entry);
+  onFleetChange(side);
+}
+
+function renderProfile(side, entry){
+  const db=AC[side];
+  const ac=db.find(a=>a.id===entry.acId);
+  if(!ac) return;
+  const col=side==='BLUE'?'var(--blue)':'var(--red)';
+  const fc=side==='BLUE'?'#4da8ff':'#ff4a4a';
+  document.getElementById('fp-'+entry.eid).innerHTML=`
+    <div class="ac-inline">
+      <div class="ac-stats-col">
+        <div class="ac-name-sm" style="color:${col}">${ac.name}</div>
+        <div class="ac-var-sm">${ac.var}</div>
+        <div class="ac-bdgs"><span class="bdg bg">Gen ${ac.gen}</span><span class="bdg br">${ac.role}</span><span class="bdg bn">${ac.nat}</span></div>
+        <div class="sbar-row"><span class="sbar-k">BVR</span><div class="sbar-bg"><div class="sbar-fill" style="width:${ac.bvr*100}%;background:${fc}"></div></div><span class="sbar-v" style="color:${fc}">${Math.round(ac.bvr*100)}%</span></div>
+        <div class="sbar-row"><span class="sbar-k">WVR</span><div class="sbar-bg"><div class="sbar-fill" style="width:${ac.wvr*100}%;background:var(--amber)"></div></div><span class="sbar-v" style="color:var(--amber)">${Math.round(ac.wvr*100)}%</span></div>
+        <div class="sbar-row"><span class="sbar-k">EW</span><div class="sbar-bg"><div class="sbar-fill" style="width:${ac.ew*100}%;background:var(--green)"></div></div><span class="sbar-v" style="color:var(--green)">${Math.round(ac.ew*100)}%</span></div>
+      </div>
+    </div>
+    <div class="ac-desc-sm" style="margin-top:8px;padding:0 2px 6px">${ac.desc}</div>`;
+
+  // Render packages
+  const selCls = side==='BLUE'?'sel-b':'sel-r';
+  document.getElementById('fpkg-'+entry.eid).innerHTML=`
+    <div class="pkg-strip">
+      ${ac.pkgs.map(pid=>{const p=PKG[pid];if(!p)return'';
+        return`<button class="pkg-btn ${entry.pkgId===pid?selCls:''}" onclick="selectPkg('${side}',${entry.eid},'${pid}')">
+          <div class="pkg-top"><span class="pkg-lbl">${p.label}</span></div>
+          <div class="pkg-chips">${p.a.map(ac2=>`<span class="chip ${chipClass(ac2)}">${ac2.replace(/_/g,' ')}</span>`).join('')}</div>
+          <div class="pkg-weap">${p.w.map(x=>'· '+x).join('  ')}</div>
+          <div class="pkg-note">${p.note}</div>
+        </button>`;}).join('')}
+    </div>`;
+}
+
+function selectPkg(side, eid, pkgId){
+  const entry=FLEET[side].find(e=>e.eid===eid);
+  if(!entry) return;
+  entry.pkgId=pkgId;
+  renderProfile(side, entry);  // re-render to update selected state
+  // Update entry border
+  const el=document.getElementById('fe-'+eid);
+  if(el) el.className=`fleet-entry ${side==='BLUE'?'fe-done-blue':'fe-done-red'}`;
+  onFleetChange(side);
+}
+
+function changeCount(side, eid, d){
+  const e=FLEET[side].find(e=>e.eid===eid);
+  if(!e) return;
+  e.count=Math.max(1,Math.min(8,e.count+d));
+  document.getElementById('fcn-'+eid).textContent=e.count;
+  onFleetChange(side);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FLEET CHANGE HANDLER
+// ═══════════════════════════════════════════════════════════════════
+function onFleetChange(side){
+  updateFleetSummary(side);
+  updateProgress();
+
+  const blueReady=fleetReady('BLUE');
+  const redReady=fleetReady('RED');
+
+  // Unlock red after blue has entry
+  if(side==='BLUE' && FLEET.BLUE.length>0 && FLEET.BLUE.some(e=>e.acId)){
+    const sr=document.getElementById('s-red');
+    if(sr.classList.contains('locked')){
+      sr.classList.remove('locked');
+      sr.classList.add('popin');
+      setTimeout(()=>sr.classList.remove('popin'),800);
+      setTimeout(()=>sr.scrollIntoView({behavior:'smooth',block:'nearest'}),200);
+    }
+  }
+  // Mark blue done
+  if(side==='BLUE') document.getElementById('s-blue').className='sec '+(blueReady?'done':'open-blue');
+  if(side==='RED')  document.getElementById('s-red').className='sec '+(redReady?'done':'open-red');
+
+  if(blueReady && redReady){
+    const sg=document.getElementById('s-gen');
+    if(sg.classList.contains('locked')){
+      sg.classList.remove('locked');
+      sg.classList.add('open','popin');
+      setTimeout(()=>sg.classList.remove('popin'),800);
+    }
+    updateAnalysis();
+    setTimeout(()=>sg.scrollIntoView({behavior:'smooth',block:'nearest'}),300);
+  } else if(blueReady||redReady){
+    updateAnalysis();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FLEET SUMMARY
+// ═══════════════════════════════════════════════════════════════════
+function updateFleetSummary(side){
+  const col=side==='BLUE'?'var(--blue)':'var(--red)';
+  const fs=document.getElementById('fs-'+side);
+  const fsList=document.getElementById('fs-list-'+side);
+  const fsActs=document.getElementById('fs-acts-'+side);
+  const warn=document.getElementById('scw-'+side);
+  const ready=FLEET[side].filter(e=>e.acId&&e.pkgId);
+
+  if(ready.length===0){fs.classList.remove('show');warn.classList.remove('show');return;}
+  fs.classList.add('show');
+
+  // Check for duplicate aircraft types
+  const ids=FLEET[side].map(e=>e.acId).filter(Boolean);
+  const dups=[...new Set(ids.filter((id,i)=>ids.indexOf(id)!==i))];
+  if(dups.length>0){
+    warn.textContent='⚠ Duplicate aircraft types detected ('+dups.map(id=>AC[side].find(a=>a.id===id)?.name||id).join(', ')+'). Each type should appear once.';
+    warn.classList.add('show');
+  } else { warn.classList.remove('show'); }
+
+  fsList.innerHTML=ready.map(e=>{
+    const ac=AC[side].find(a=>a.id===e.acId);
+    const pkg=PKG[e.pkgId];
+    return`<div class="fs-row">
+      <div class="fs-dot" style="background:${col}"></div>
+      <span style="color:var(--fg);font-weight:600">${e.count}× ${ac?.name||'?'}</span>
+      <span style="color:var(--fg3);font-size:10px">→ ${pkg?.label||'?'}</span>
+    </div>`;
+  }).join('');
+
+  // Combined actions
+  const allActs=getCombinedActions(side);
+  fsActs.innerHTML=allActs.map(a=>`<span class="chip ${chipClass(a)}">${a.replace(/_/g,' ')}</span>`).join('');
+}
+
+function getCombinedActions(side){
+  const seen=new Set(),out=[];
+  out.push('HOLD'); seen.add('HOLD');
+  for(const e of FLEET[side]){
+    if(!e.pkgId) continue;
+    for(const a of (PKG[e.pkgId]?.a||[])){
+      if(!seen.has(a)){seen.add(a);out.push(a);}
+    }
+  }
+  return out;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE SPACE COMPUTATION
+// ═══════════════════════════════════════════════════════════════════
+function genFleetStates(fleetDef){
+  // fleetDef = [{acId,count,...}]  returns array of objects {acId:count,...}
+  if(fleetDef.length===0) return [{}];
+  const result=[];
+  function go(i,cur){
+    if(i===fleetDef.length){result.push({...cur});return;}
+    const {acId,count}=fleetDef[i];
+    for(let k=0;k<=count;k++) go(i+1,{...cur,[acId]:k});
+  }
+  go(0,{});
+  return result;
+}
+function totalFS(fs){return Object.values(fs).reduce((a,b)=>a+b,0)}
+function allZero(fs){return totalFS(fs)===0}
+
+function sName(bfs,rfs){
+  if(allZero(bfs)&&allZero(rfs))return'S_DRAW';
+  if(allZero(bfs))return'S_RED_WIN';
+  if(allZero(rfs))return'S_BLUE_WIN';
+  const bp=FLEET.BLUE.map(e=>bfs[e.acId]??0).join('x');
+  const rp=FLEET.RED.map(e=>rfs[e.acId]??0).join('x');
+  return`S_B${bp}_R${rp}`;
+}
+
+function countStates(){
+  const bStates=genFleetStates(FLEET.BLUE);
+  const rStates=genFleetStates(FLEET.RED);
+  let nonTerm=0;
+  for(const bfs of bStates)
+    for(const rfs of rStates)
+      if(!allZero(bfs)&&!allZero(rfs)) nonTerm++;
+  return nonTerm+3; // +3 terminals
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MIXED-FLEET TRANSITION COMPUTATION
+// ═══════════════════════════════════════════════════════════════════
+function avgMF_B_vs_R(bAcId, rfs){
+  // Average MF of one blue type against the remaining red fleet
+  const totalR=totalFS(rfs);
+  if(totalR===0) return 1.0;
+  let w=0;
+  for(const e of FLEET.RED){
+    const rc=rfs[e.acId]??0;
+    if(rc===0) continue;
+    const mf=(MF[bAcId]&&MF[bAcId][e.acId])?MF[bAcId][e.acId]:1.0;
+    w+=mf*rc;
+  }
+  return w/totalR;
+}
+
+function computeExpectedLosses(bfs, rfs, ba, ra){
+  const [bm,rm]=getMod(ba,ra);
+  const totalB=totalFS(bfs), totalR=totalFS(rfs);
+
+  // Blue attacking Red: only blue types whose package contains ba contribute
+  let blueKillPower=0;
+  for(const e of FLEET.BLUE){
+    const bc=bfs[e.acId]??0;
+    if(bc===0||!e.pkgId) continue;
+    const pkg=PKG[e.pkgId];
+    if(!pkg.a.includes(ba)) continue;  // this type doesn't do this action
+    const avgMf=avgMF_B_vs_R(e.acId,rfs);
+    const fr=Math.min(pkg.bq/bc,2.5);
+    blueKillPower+=bc*pkg.bvr*avgMf*bm*fr;
+  }
+  const ERL=Math.min(blueKillPower,totalR);
+
+  // Red attacking Blue: only red types whose package contains ra contribute
+  let redKillPower=0;
+  for(const e of FLEET.RED){
+    const rc=rfs[e.acId]??0;
+    if(rc===0||!e.pkgId) continue;
+    const pkg=PKG[e.pkgId];
+    if(!pkg.a.includes(ra)) continue;
+    // Average 1/MF for red type against blue fleet
+    const totalBlocal=totalFS(bfs);
+    let invMFavg=0;
+    for(const be of FLEET.BLUE){
+      const bc=bfs[be.acId]??0;
+      if(bc===0) continue;
+      const mf=(MF[be.acId]&&MF[be.acId][e.acId])?MF[be.acId][e.acId]:1.0;
+      invMFavg+=(1/mf)*bc;
+    }
+    invMFavg = totalBlocal>0 ? invMFavg/totalBlocal : 1.0;
+    const fr=Math.min(pkg.bq/rc,2.5);
+    redKillPower+=rc*pkg.bvr*invMFavg*rm*fr;
+  }
+  const EBL=Math.min(redKillPower,totalB);
+
+  return {EBL,ERL};
+}
+
+function transDistMixed(bfs,rfs,ba,ra){
+  // Hold-Hold: guaranteed no change
+  if(ba==='HOLD'&&ra==='HOLD') return {[sName(bfs,rfs)]:1.0};
+
+  const {EBL,ERL}=computeExpectedLosses(bfs,rfs,ba,ra);
+  const totalB=totalFS(bfs), totalR=totalFS(rfs);
+
+  // Per-type expected losses (proportional to count)
+  const bLam={},rLam={};
+  for(const e of FLEET.BLUE) bLam[e.acId]=totalB>0?EBL*((bfs[e.acId]??0)/totalB):0;
+  for(const e of FLEET.RED)  rLam[e.acId]=totalR>0?ERL*((rfs[e.acId]??0)/totalR):0;
+
+  // Enumerate all (per-type loss) combinations
+  const raw={};
+  function enumB(idx,bLoss,bProb){
+    if(bProb<0.0005) return;
+    if(idx===FLEET.BLUE.length){
+      enumR(0,{},bLoss,bProb);return;
+    }
+    const e=FLEET.BLUE[idx],maxK=bfs[e.acId]??0;
+    for(let k=0;k<=maxK;k++){
+      const p=pPMF(bLam[e.acId],k);
+      if(p<0.001) continue;
+      enumB(idx+1,{...bLoss,[e.acId]:k},bProb*p);
+    }
+  }
+  function enumR(idx,rLoss,bLoss,prob){
+    if(prob<0.0005) return;
+    if(idx===FLEET.RED.length){
+      // Build new states
+      const nbfs={},nrfs={};
+      for(const e of FLEET.BLUE) nbfs[e.acId]=Math.max(0,(bfs[e.acId]??0)-(bLoss[e.acId]??0));
+      for(const e of FLEET.RED)  nrfs[e.acId]=Math.max(0,(rfs[e.acId]??0)-(rLoss[e.acId]??0));
+      const sn=sName(nbfs,nrfs);
+      raw[sn]=(raw[sn]||0)+prob;
+      return;
+    }
+    const e=FLEET.RED[idx],maxK=rfs[e.acId]??0;
+    for(let k=0;k<=maxK;k++){
+      const p=pPMF(rLam[e.acId],k);
+      if(p<0.001) continue;
+      enumR(idx+1,{...rLoss,[e.acId]:k},bLoss,prob*p);
+    }
+  }
+  enumB(0,{},1.0);
+
+  if(Object.keys(raw).length===0) return {[sName(bfs,rfs)]:1.0};
+  const tot=Object.values(raw).reduce((a,b)=>a+b,0);
+  if(tot<1e-9) return {[sName(bfs,rfs)]:1.0};
+  const dist={};
+  for(const[k,v]of Object.entries(raw)){const p=Math.round(v/tot*1000)/1000;if(p>=0.005)dist[k]=p;}
+  const ks=Object.keys(dist).sort((a,b)=>dist[b]-dist[a]);
+  const s=Object.values(dist).reduce((a,b)=>a+b,0);
+  if(ks.length) dist[ks[0]]=Math.round((dist[ks[0]]+(1-s))*1000)/1000;
+  return dist;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ANALYSIS PANEL
+// ═══════════════════════════════════════════════════════════════════
+function updateAnalysis(){
+  if(!fleetReady('BLUE')||!fleetReady('RED')) return;
+
+  const bTotal=FLEET.BLUE.reduce((s,e)=>s+e.count,0);
+  const rTotal=FLEET.RED.reduce((s,e)=>s+e.count,0);
+
+  // Matchup grid
+  document.getElementById('matchup-grid').innerHTML=`
+    <div class="fbox fb">
+      <div class="fbox-num">${bTotal}</div>
+      <div class="fbox-types">${FLEET.BLUE.filter(e=>e.acId).map(e=>{const ac=AC.BLUE.find(a=>a.id===e.acId);return`<div class="fbox-t" style="color:var(--blue)">${e.count}× ${ac?.name||'?'}</div>`}).join('')}</div>
+      <div class="fbox-sub">${FLEET.BLUE.filter(e=>e.pkgId).map(e=>PKG[e.pkgId]?.label||'').join(' · ')}</div>
+    </div>
+    <div class="vs-col"><div class="vst">VS</div></div>
+    <div class="fbox fr">
+      <div class="fbox-num">${rTotal}</div>
+      <div class="fbox-types">${FLEET.RED.filter(e=>e.acId).map(e=>{const ac=AC.RED.find(a=>a.id===e.acId);return`<div class="fbox-t" style="color:var(--red)">${e.count}× ${ac?.name||'?'}</div>`}).join('')}</div>
+      <div class="fbox-sub">${FLEET.RED.filter(e=>e.pkgId).map(e=>PKG[e.pkgId]?.label||'').join(' · ')}</div>
+    </div>`;
+
+  // Aggregate matchup factors
+  let sumMF=0,cnt=0,sumWvr=0,sumEW=0;
+  for(const be of FLEET.BLUE) if(be.acId)
+    for(const re of FLEET.RED) if(re.acId){
+      const mf=(MF[be.acId]&&MF[be.acId][re.acId])?MF[be.acId][re.acId]:1.0;
+      const bAC=AC.BLUE.find(a=>a.id===be.acId),rAC=AC.RED.find(a=>a.id===re.acId);
+      const bPkg=PKG[be.pkgId],rPkg=PKG[re.pkgId];
+      sumMF+=mf*(be.count*re.count); sumWvr+=(bAC?.wvr||.7)/(rAC?.wvr||.7)*(be.count*re.count);
+      sumEW+=((bAC?.ew||.7)+(bPkg?.ewb||0))/((rAC?.ew||.7)+(rPkg?.ewb||0))*(be.count*re.count);
+      cnt+=be.count*re.count;
+    }
+  const mfAvg=cnt>0?sumMF/cnt:1,wvrAvg=cnt>0?sumWvr/cnt:1,ewAvg=cnt>0?sumEW/cnt:1;
+
+  function advBar(lbl,factor){
+    const pct=Math.round((factor-1)*100),abs=Math.abs(pct);
+    const win=pct>=0?'BLUE':'RED',col=pct>=0?'var(--blue)':'var(--red)';
+    const w=Math.min(abs*1.5,48),l=pct>=0?50:50-w;
+    return`<div class="adv-row">
+      <span class="adv-k">${lbl}</span>
+      <div class="adv-tr"><div class="adv-mid"></div>
+        <div class="adv-fill" style="left:${l}%;width:${w}%;background:${col};opacity:.75;top:0;height:100%"></div>
+      </div>
+      <span class="adv-sc" style="color:${col}">${win} +${abs}%</span>
+    </div>`;
+  }
+  document.getElementById('adv-panel').innerHTML=`
+    <div class="advt">Weighted Tactical Advantage — Aggregate Fleet Matchup</div>
+    ${advBar('BVR Combat',mfAvg)}${advBar('WVR / Dogfight',wvrAvg)}${advBar('EW Self-Prot.',ewAvg)}`;
+
+  // Stats
+  const sc=countStates();
+  const bActs=getCombinedActions('BLUE').length, rActs=getCombinedActions('RED').length;
+  const pairs=bActs*rActs, nonTerm=sc-3;
+  const warn=sc>300;
+  document.getElementById('stats-row').innerHTML=`
+    <div class="sttile ${warn?'warn-tile':''}"><div class="stbig">${sc}</div><div class="stsm">States ${warn?'⚠':''}</div></div>
+    <div class="sttile"><div class="stbig">${bActs+rActs}</div><div class="stsm">Total Actions</div></div>
+    <div class="sttile"><div class="stbig">${nonTerm*pairs}</div><div class="stsm">Trans. Cells</div></div>
+    <div class="sttile"><div class="stbig">${document.getElementById('f-rounds').value}</div><div class="stsm">Max Rounds</div></div>`;
+  if(warn) {
+    // Show a warning
+    const sr=document.getElementById('stats-row');
+    const w=document.createElement('div');
+    w.style.cssText='grid-column:1/-1;background:rgba(255,74,74,.08);border:1px solid rgba(255,74,74,.25);border-radius:2px;padding:8px 12px;font-family:JetBrains Mono,monospace;font-size:9px;color:var(--red);line-height:1.6';
+    w.textContent='⚠ '+sc+' states may produce very large JSON and slow the visualizer. Consider reducing aircraft counts or number of types.';
+    sr.appendChild(w);
+  }
+
+  // Actions
+  const bActList=getCombinedActions('BLUE'), rActList=getCombinedActions('RED');
+  function actsHtml(acts,entries,db){
+    return acts.map(a=>{
+      const contributors=entries.filter(e=>e.pkgId&&PKG[e.pkgId]?.a.includes(a)).map(e=>db.find(ac=>ac.id===e.acId)?.name||'?');
+      return`<div class="act-line"><span class="chip ${chipClass(a)}">${AT[a]||'hold'}</span>${a}<span class="act-sub">${contributors.length>0&&a!=='HOLD'?'('+contributors.join(', ')+')':''}</span></div>`;
+    }).join('');
+  }
+  document.getElementById('acts-grid').innerHTML=`
+    <div class="acts-box ab"><div class="acts-box-t">Blue Actions</div>${actsHtml(bActList,FLEET.BLUE,AC.BLUE)}</div>
+    <div class="acts-box ar"><div class="acts-box-t">Red Actions</div>${actsHtml(rActList,FLEET.RED,AC.RED)}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// JSON GENERATION
+// ═══════════════════════════════════════════════════════════════════
+function doGenerate(){
+  if(!fleetReady('BLUE')||!fleetReady('RED')){alert('Both fleets must have aircraft and packages selected.');return;}
+
+  const gameName=document.getElementById('f-name').value||'iaf_wargame';
+  const p1=document.getElementById('f-p1').value||'BLUE';
+  const p2=document.getElementById('f-p2').value||'RED';
+  const theater=document.getElementById('f-theater').value;
+  const rounds=parseInt(document.getElementById('f-rounds').value);
+  const uBW=parseFloat(document.getElementById('fu-bw').value);
+  const uRW=parseFloat(document.getElementById('fu-rw').value);
+  const uDraw=parseFloat(document.getElementById('fu-d').value);
+
+  const bActions=getCombinedActions('BLUE');
+  const rActions=getCombinedActions('RED');
+
+  // Generate all fleet states
+  const bAllStates=genFleetStates(FLEET.BLUE);
+  const rAllStates=genFleetStates(FLEET.RED);
+
+  const states={};
+  const nonTerminalKeys=[];
+  const termSet=new Set(['S_BLUE_WIN','S_RED_WIN','S_DRAW']);
+
+  // Non-terminal states
+  for(const bfs of bAllStates){
+    if(allZero(bfs)) continue;
+    for(const rfs of rAllStates){
+      if(allZero(rfs)) continue;
+      const sn=sName(bfs,rfs);
+      const bTot=totalFS(bfs),rTot=totalFS(rfs);
+      const bDetail={},rDetail={};
+      for(const e of FLEET.BLUE){const ac=AC.BLUE.find(a=>a.id===e.acId);bDetail[ac?.name||e.acId]=bfs[e.acId]??0;}
+      for(const e of FLEET.RED){const ac=AC.RED.find(a=>a.id===e.acId);rDetail[ac?.name||e.acId]=rfs[e.acId]??0;}
+      states[sn]={
+        blue:bTot,red:rTot,
+        blue_detail:bDetail,red_detail:rDetail,
+        description:`${Object.entries(bDetail).map(([n,c])=>`${c}×${n}`).join(' + ')} vs ${Object.entries(rDetail).map(([n,c])=>`${c}×${n}`).join(' + ')}`
+      };
+      nonTerminalKeys.push({sn,bfs,rfs});
+    }
+  }
+  // Terminals
+  states['S_BLUE_WIN']={blue:0,red:0};
+  states['S_RED_WIN'] ={blue:0,red:0};
+  states['S_DRAW']    ={blue:0,red:0};
+
+  // End-of-game utilities
+  const eog={};
+  for(const {sn,bfs,rfs} of nonTerminalKeys){
+    const totalR=totalFS(rfs);
+    let effB=0;
+    for(const e of FLEET.BLUE){
+      const bc=bfs[e.acId]??0;
+      if(bc===0) continue;
+      const avgMf=avgMF_B_vs_R(e.acId,rfs);
+      effB+=bc*avgMf;
+    }
+    const ratio=effB/(effB+totalR);
+    eog[sn]=Math.round((ratio*3-1.5)*100)/100;
+  }
+
+  // Transitions
+  const rt={};
+  for(const {sn,bfs,rfs} of nonTerminalKeys){
+    rt[sn]={};
+    for(const ba of bActions){
+      rt[sn][ba]={};
+      for(const ra of rActions){
+        rt[sn][ba][ra]=transDistMixed(bfs,rfs,ba,ra);
+      }
+    }
+  }
+
+  // Initial state
+  const initBfs={},initRfs={};
+  for(const e of FLEET.BLUE) initBfs[e.acId]=e.count;
+  for(const e of FLEET.RED)  initRfs[e.acId]=e.count;
+  const initialState=sName(initBfs,initRfs);
+
+  // Description lines
+  const descLines=[
+    ...document.getElementById('f-desc').value.split('\n').filter(l=>l.trim()),
+    'Fleet configuration:',
+    ...FLEET.BLUE.map(e=>{const ac=AC.BLUE.find(a=>a.id===e.acId);return`  BLUE: ${e.count}× ${ac?.name||'?'} (${ac?.var||'?'}) — Package: ${PKG[e.pkgId]?.label||'?'}`;}).filter(Boolean),
+    ...FLEET.RED.map(e=>{const ac=AC.RED.find(a=>a.id===e.acId);return`  RED: ${e.count}× ${ac?.name||'?'} (${ac?.var||'?'}) — Package: ${PKG[e.pkgId]?.label||'?'}`;}).filter(Boolean),
+    'State space: '+nonTerminalKeys.length+' non-terminal states (mixed-fleet cartesian product)',
+    'Probability model: Poisson-Lanchester v3.0 with mixed-fleet action filtering (see logic_explanation.md)',
+  ];
+
+  const forceConf={};
+  forceConf[p1]={types:FLEET.BLUE.filter(e=>e.acId).map(e=>({aircraft_type:AC.BLUE.find(a=>a.id===e.acId)?.name||e.acId,variant:AC.BLUE.find(a=>a.id===e.acId)?.var||'',count:e.count,package:e.pkgId,package_label:PKG[e.pkgId]?.label||''}))};
+  forceConf[p2]={types:FLEET.RED.filter(e=>e.acId).map(e=>({aircraft_type:AC.RED.find(a=>a.id===e.acId)?.name||e.acId,variant:AC.RED.find(a=>a.id===e.acId)?.var||'',count:e.count,package:e.pkgId,package_label:PKG[e.pkgId]?.label||''}))};
+
+  const game={
+    meta:{
+      game:gameName.replace(/\s+/g,'_').toLowerCase(),theater,
+      players:[p1,p2],zero_sum:true,max_rounds:rounds,
+      resource_label:'Aircraft',resource_icon:'✈',
+      force_config:forceConf,
+      description:descLines,
+      probability_model:'Poisson-Lanchester v3.0 mixed-fleet'
+    },
+    actions:{[p1]:bActions,[p2]:rActions},
+    states,initial_state:initialState,
+    terminal_states:['S_BLUE_WIN','S_RED_WIN','S_DRAW'],
+    terminal_utilities:{S_BLUE_WIN:uBW,S_RED_WIN:uRW,S_DRAW:uDraw},
+    end_of_game_utilities:eog,
+    transitions:{round_template:rt}
+  };
+
+  _genJSON=game;
+  _genLogic=buildLogicMD(game);
+  const jsonStr=JSON.stringify(game,null,2);
+  document.getElementById('jcode').innerHTML=syntaxHL(jsonStr);
+  document.getElementById('jfn').textContent=gameName+'.json';
+  document.getElementById('jmeta').textContent=Object.keys(states).length+' states · '+nonTerminalKeys.length+' non-terminal · '+jsonStr.length+' bytes';
+  document.getElementById('json-out').style.display='block';
+  document.getElementById('json-out').scrollIntoView({behavior:'smooth',block:'start'});
+  document.getElementById('s-gen').classList.add('done');
+}
+
+function buildLogicMD(game){
+  const lines=['# Probability Model: Poisson-Lanchester v3.0 — Mixed Fleet','# '+game.meta.game,'Generated: '+new Date().toISOString().slice(0,10),'',
+    '## Fleet Configuration',''];
+  for(const [side,cfg] of Object.entries(game.meta.force_config)){
+    lines.push('### '+side);
+    for(const t of cfg.types) lines.push(`- ${t.count}× ${t.aircraft_type} (${t.variant}) · ${t.package_label}`);
+    lines.push('');
+  }
+  lines.push('## State Space','',
+    'States are the Cartesian product of all possible (0..count_i) combinations per aircraft type:',
+    '```',
+    'state = S_B{c1}x{c2}x..._R{c1}x{c2}x...',
+    'e.g.  S_B2x3_R4x2  means Blue has 2 of type-1 + 3 of type-2, Red has 4 of type-1 + 2 of type-2',
+    '```',
+    'Total states: '+Object.keys(game.states).length+' ('+  (Object.keys(game.states).length-3)+' non-terminal + 3 terminals)',
+    '',
+    '## Mixed-Fleet Action Filtering','',
+    'KEY INNOVATION: When a player selects action A, only aircraft types whose weapon package',
+    'contains A contribute to kill power. Other types effectively HOLD for that engagement.',
+    '',
+    '```',
+    'kill_power_B(action=BVR_METEOR) = sum over BLUE types t where BVR_METEOR in pkg_t.actions:',
+    '  count_t × pkg_t.bvr_kill × avgMF(t, red_fleet) × action_modifier × fire_rate_t',
+    '',
+    'kill_power_B(action=WVR_DOGFIGHT) = sum over ALL BLUE types t where WVR_DOGFIGHT in pkg_t.actions:',
+    '  count_t × pkg_t.bvr_kill × avgMF(t, red_fleet) × action_modifier × fire_rate_t',
+    '```',
+    '',
+    '## Per-Type Loss Distribution','',
+    'Expected losses for each defending type are proportional to count:',
+    '```',
+    'E[losses_blue_type_t] = E[total_blue_losses] × count_t / total_blue_count',
+    'Δ_t ~ Poisson(E[losses_type_t])   independent across types',
+    '',
+    'Joint: P(Δ_b1, Δ_b2, ..., Δ_r1, Δ_r2, ...) = Π P(Δ_bi) × Π P(Δ_rj)',
+    '```',
+    '',
+    '## Average Matchup Factor for Mixed Fleets','',
+    '```',
+    'avgMF(blue_type_t, red_fleet) = Σ_j MF[t][j] × count_rj / total_red',
+    '  where j ranges over all red aircraft types still alive in current state',
+    '```',
+    '',
+    '## Compatibility','',
+    'Output JSON compatible with:',
+    '- backward_induction_new.py (reads actions, states, transitions, terminal/eog utilities)',
+    '- game_tree_spne_fixed.html (reads resource_label, description, force_config)',
+    '- state.blue = total blue count, state.red = total red count (for visualizer icons)',
+  ];
+  return lines.join('\n');
+}
+
+function syntaxHL(j){
+  return j.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|\b(?:true|false|null)\b)/g,m=>{
+      if(/^"/.test(m)) return/:$/.test(m)?`<span class="jk">${m}</span>`:`<span class="js">${m}</span>`;
+      if(/true|false|null/.test(m)) return`<span class="jb">${m}</span>`;
+      return`<span class="jn">${m}</span>`;
+    });
+}
+
+function dlJSON(){if(!_genJSON)return;const fn=(document.getElementById('f-name').value||'wargame')+'.json';const b=new Blob([JSON.stringify(_genJSON,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;a.click();}
+function dlLogic(){if(!_genLogic)return;const fn=(document.getElementById('f-name').value||'wargame')+'_logic.md';const b=new Blob([_genLogic],{type:'text/markdown'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;a.click();}
+function cpJSON(){if(!_genJSON)return;navigator.clipboard.writeText(JSON.stringify(_genJSON,null,2)).then(()=>{const b=event.target;b.textContent='✓ Copied!';setTimeout(()=>b.textContent='⎘ Copy',2000);});}
+
+function resetAll(){
+  FLEET.BLUE=[];FLEET.RED=[];_genJSON=null;_genLogic=null;_eid=0;
+  renderFleet('BLUE');renderFleet('RED');
+  ['fs-BLUE','fs-RED'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('show');});
+  ['scw-BLUE','scw-RED'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('show');});
+  document.getElementById('json-out').style.display='none';
+  document.getElementById('s-blue').className='sec open-blue';
+  document.getElementById('s-red').className='sec locked';
+  document.getElementById('s-gen').className='sec locked';
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── INIT ──
+addEntry('BLUE');  // start with one entry already open
+updateProgress();
+</script>
+</body>
+</html>

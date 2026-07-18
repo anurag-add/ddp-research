@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "game": "single aircraft vs 1 aircraft",
+    "players": ["BLUE", "RED"],
+    "zero_sum": true,
+    "max_rounds": 3,
+
+    "description": [
+      "Two-player zero-sum air combat game.",
+      "Blue has 1, Red has 2 aircraft.",
+      "Simultaneous moves each round (BLUE moves first, RED moves without observing BLUE).",
+      "If any terminal state is reached, the game ends immediately.",
+      "Otherwise, the game runs until max_rounds.",
+      "Payoff equals the utility of the final state.",
+      "IF MORE AIRCRAFT LAUNCHED THAN THE OTHER, BETTER OUTCOME"
+    ]
+  },
+
+  "actions": {
+    "BLUE": ["HOLD", "LAUNCH_1"],
+    "RED": ["HOLD", "LAUNCH_1"]
+  },
+
+  "states": {
+    "S0": {"blue": 0, "red": 0},
+    "S1": {"blue": 0, "red": 1},
+    "S2": {"blue": 1, "red": 0},
+    "S3": {"blue": 1, "red": 1}
+  },
+
+  "initial_state": "S3",
+
+  "terminal_states": [
+    "S0", "S1", "S2"
+  ],
+
+  "terminal_utilities": {
+    "S0": 0,
+    "S1": -1,
+    "S2": 1,
+    "S3": 0
+  },
+
+  "transitions": {
+
+    "round_template": {
+
+      "S3": {
+        "HOLD": {
+          "HOLD": {"S3": 1.0},
+          "LAUNCH_1": {"S1": 0.8, "S3": 0.2}
+        },
+        "LAUNCH_1": {
+          "HOLD": {"S2": 0.8,"S3": 0.2},
+          "LAUNCH_1": {"S0": 0.8, "S2": 0.1, "S1": 0.1}
+        }
+      }
+    }
+  }
+}

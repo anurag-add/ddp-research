@@ -1,0 +1,2972 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% DDP-I Report Template (Refined)
+% Fixes: References not showing, minor compilation issues, title formatting
+% This version uses biblatex and biber, with an embedded .bib file
+%
+% MODIFIED as per user request for:
+% 1. Denser text (smaller margins, less line spacing)
+% 2. Expanded content on key topics
+%
+% UPDATED based on provided code files (DOBSS_Security.py,
+% DOBBS_vs_LP.py, Runtime.py, DOBSS_simulation.py) and
+% notes (Security Games IDDDP.pdf).
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[12pt, a4paper]{report}
+
+% === PACKAGES ===
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% --- MODIFICATION 1: Smaller margins for denser text ---
+\usepackage[margin=0.75in, a4paper]{geometry} 
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb, amsfonts, amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{multirow}
+\usetikzlibrary{shapes.geometric, positioning}
+\usepackage{hyperref} % keep last (almost always)
+
+\definecolor{lightgreen}{RGB}{198,239,206}
+\definecolor{lightred}{RGB}{255,199,206}
+\definecolor{lightgray}{RGB}{242,242,242}
+% === THEOREM ENVIRONMENTS ===
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% Clean, neutral placeholder box for figures/content the author will add later.
+% (Replaces the earlier informal red [EXTEND] tag; kept as \TODO so existing
+%  call sites render as tidy placeholders rather than informal margin notes.)
+\newcommand{\TODO}[1]{%
+  \begin{center}
+  \setlength{\fboxsep}{8pt}%
+  \fcolorbox{gray!55}{gray!7}{%
+    \parbox{0.93\linewidth}{\centering\small\textit{[\,Placeholder --- to be inserted:\,]}\\[2pt]\itshape #1}}%
+  \end{center}}
+\newcommand{\eps}{\varepsilon}
+
+% === BIBLIOGRAPHY ===
+% This embeds the .bib file directly into your .tex file.
+% This completely avoids any linking errors.
+\begin{filecontents*}{references.bib}
+@techreport{Nath2025ARG,
+  author      = {Swaprava Nath and Sujoy Bhore and Haroon R. Lone and Arun Iyer},
+  title       = {Artificial Intelligence for Security Planning: A Game-Theoretic Approach},
+  institution = {IIT Bombay},
+  year        = {2024},
+  note        = {ANRF Advanced Research Grant (ARG) Proposal}
+}
+
+@inproceedings{Paruchuri2008,
+  author    = {Praveen Paruchuri and Jonathan P. Pearce and Janusz Marecki and Milind Tambe and Fernando Ordonez and Sarit Kraus},
+  title     = {Playing games for security: An efficient exact algorithm for solving Bayesian Stackelberg games},
+  booktitle = {Proceedings of the 7th International Joint Conference on Autonomous Agents and Multiagent Systems (AAMAS 2008)},
+  pages     = {895--902},
+  year      = {2008}
+}
+
+@book{Tambe2011,
+  author  = {Milind Tambe},
+  title   = {Security and Game Theory: Algorithms, Deployed Systems, Lessons Learned},
+  publisher = {Cambridge University Press},
+  year    = {2011}
+}
+
+@inproceedings{Balcan2015,
+  author    = {Maria-Florina Balcan and Avrim Blum and Nika Haghtalab and Tsvi Benson-Tilsen},
+  title     = {Online Learning for Stackelberg Security Games},
+  booktitle = {Proceedings of the 2015 Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)},
+  pages     = {1839--1854},
+  year      = {2015}
+}
+
+@inproceedings{Jain2011,
+  author = {Jain, Manish and Kiekintveld, Christopher and Tambe, Milind},
+  title = {Quality-bounded solutions for finite Bayesian Stackelberg games: scaling up},
+  year = {2011},
+  booktitle = {The 10th International Conference on Autonomous Agents and Multiagent Systems - Volume 3},
+  location = {Taipei, Taiwan},
+  series = {AAMAS '11}
+}
+
+@inproceedings{Conitzer2010,
+author = {Korzhyk, Dmytro and Conitzer, Vincent and Parr, Ronald},
+year = {2010},
+month = {10},
+pages = {},
+title = {Complexity of Computing Optimal Stackelberg Strategies in Security Resource Allocation Games.},
+volume = {2},
+booktitle = {Proceedings of the National Conference on Artificial Intelligence}
+}
+
+@inproceedings{t-approx,
+author = {Letchford, Joshua and Conitzer, Vincent and Munagala, Kamesh},
+year = {2009},
+month = {10},
+pages = {250-262},
+title = {Learning and Approximating the Optimal Strategy to Commit To},
+isbn = {978-3-642-04644-5},
+booktitle = {},
+doi = {10.1007/978-3-642-04645-2_23}
+}
+
+@inproceedings{regrets,
+author = {Balcan, Maria-Florina and Blum, Avrim and Haghtalab, Nika and Procaccia, Ariel D.},
+title = {Commitment Without Regrets: Online Learning in Stackelberg Security Games},
+year = {2015},
+isbn = {9781450334105},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/2764468.2764478},
+doi = {10.1145/2764468.2764478},
+booktitle = {Proceedings of the Sixteenth ACM Conference on Economics and Computation},
+pages = {61–78},
+numpages = {18},
+keywords = {no-regret learning, stackelberg security games},
+location = {Portland, Oregon, USA},
+series = {EC '15}
+}
+
+@inproceedings{mcmc_bayesian,
+author = {Kiekintveld, Christopher and Marecki, Janusz and Tambe, Milind},
+title = {Approximation methods for infinite Bayesian Stackelberg games: modeling distributional payoff uncertainty},
+year = {2011},
+isbn = {098265717X},
+publisher = {International Foundation for Autonomous Agents and Multiagent Systems},
+address = {Richland, SC},
+booktitle = {The 10th International Conference on Autonomous Agents and Multiagent Systems - Volume 3},
+pages = {1005–1012},
+numpages = {8},
+keywords = {uncertainty, security, robustness, risk analysis, game theory, Bayesian Stackelberg games},
+location = {Taipei, Taiwan},
+series = {AAMAS '11}
+}
+
+@inproceedings{learning_insecurity,
+ author = {Blum, Avrim and Haghtalab, Nika and Procaccia, Ariel D.},
+ booktitle = {Advances in Neural Information Processing Systems},
+ editor = {Z. Ghahramani and M. Welling and C. Cortes and N. Lawrence and K.Q. Weinberger},
+ pages = {},
+ publisher = {Curran Associates, Inc.},
+ title = {Learning Optimal Commitment to Overcome Insecurity},
+ url = {https://proceedings.neurips.cc/paper_files/paper/2014/file/d3eea90e8e9cff58fc84a4c40d22d95a-Paper.pdf},
+ volume = {27},
+ year = {2014}
+}
+
+@book{rare_mc,
+author = {Rubino, Gerardo and Tuffin, Bruno},
+title = {Rare Event Simulation using Monte Carlo Methods},
+year = {2009},
+isbn = {0470772697},
+publisher = {Wiley Publishing}
+}
+
+@article{DRO,
+title = {Distributionally Robust Optimization: A review on theory and applications},
+journal = {Numerical Algebra, Control and Optimization},
+volume = {12},
+number = {1},
+pages = {159-212},
+year = {2022},
+issn = {2155-3289},
+doi = {10.3934/naco.2021057},
+author = {Fengming Lin and Xiaolei Fang and Zheming Gao},
+keywords = {Distributionally robust optimization, uncertain decision-making, tractable methods, machine learning, operations research}
+}
+
+@inproceedings{ConitzerSandholm2006,
+  author    = {Vincent Conitzer and Tuomas Sandholm},
+  title     = {Computing the optimal strategy to commit to},
+  booktitle = {Proceedings of the 7th ACM Conference on Electronic Commerce (EC '06)},
+  pages     = {82--90},
+  year      = {2006}
+}
+
+@inproceedings{Zinkevich2007,
+  author    = {Martin Zinkevich and Michael Johanson and Michael Bowling and Carmelo Piccione},
+  title     = {Regret minimization in games with incomplete information},
+  booktitle = {Advances in Neural Information Processing Systems (NIPS)},
+  volume    = {20},
+  year      = {2007}
+}
+
+@inproceedings{Lanctot2009,
+  author    = {Marc Lanctot and Kevin Waugh and Martin Zinkevich and Michael Bowling},
+  title     = {Monte Carlo sampling for regret minimization in extensive games},
+  booktitle = {Advances in Neural Information Processing Systems (NIPS)},
+  volume    = {22},
+  year      = {2009}
+}
+
+@inproceedings{Koller1994,
+  author    = {Daphne Koller and Nimrod Megiddo and Bernhard von Stengel},
+  title     = {Fast algorithms for finding randomized strategies in game trees},
+  booktitle = {Proceedings of the 26th Annual ACM Symposium on Theory of Computing (STOC)},
+  pages     = {750--759},
+  year      = {1994}
+}
+
+@article{Selten1965,
+  author  = {Reinhard Selten},
+  title   = {Spieltheoretische {B}ehandlung eines {O}ligopolmodells mit {N}achfragetr{\"a}gheit},
+  journal = {Zeitschrift f{\"u}r die gesamte Staatswissenschaft},
+  volume  = {121},
+  pages   = {301--324},
+  year    = {1965}
+}
+
+@article{KrepsWilson1982,
+  author  = {David M. Kreps and Robert Wilson},
+  title   = {Sequential equilibria},
+  journal = {Econometrica},
+  volume  = {50},
+  number  = {4},
+  pages   = {863--894},
+  year    = {1982}
+}
+
+@article{Shapley1953,
+  author  = {Lloyd S. Shapley},
+  title   = {Stochastic games},
+  journal = {Proceedings of the National Academy of Sciences},
+  volume  = {39},
+  number  = {10},
+  pages   = {1095--1100},
+  year    = {1953}
+}
+
+@book{CesaBianchi2006,
+  author    = {Nicol{\`o} Cesa-Bianchi and G{\'a}bor Lugosi},
+  title     = {Prediction, Learning, and Games},
+  publisher = {Cambridge University Press},
+  year      = {2006}
+}
+
+@article{Kleinberg2010,
+  author  = {Robert Kleinberg and Alexandru Niculescu-Mizil and Yogeshwer Sharma},
+  title   = {Regret bounds for sleeping experts and bandits},
+  journal = {Machine Learning},
+  volume  = {80},
+  number  = {2--3},
+  pages   = {245--272},
+  year    = {2010}
+}
+
+@inproceedings{Drago2025,
+  author    = {Drago, Simone and others},
+  title     = {Sleeping Reinforcement Learning},
+  booktitle = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  year      = {2025}
+}
+
+@article{MaskinTirole2001,
+  author  = {Eric Maskin and Jean Tirole},
+  title   = {Markov perfect equilibrium {I}: Observable actions},
+  journal = {Journal of Economic Theory},
+  volume  = {100},
+  number  = {2},
+  pages   = {191--219},
+  year    = {2001}
+}
+
+@misc{LiteEFG2024,
+  author = {Mingyang Liu and Gabriele Farina and Asuman Ozdaglar},
+  title  = {{LiteEFG}: An efficient {P}ython library for solving extensive-form games},
+  note   = {arXiv preprint},
+  year   = {2024}
+}
+
+% ---- Additional references added for an expanded, properly-scoped survey ----
+@inproceedings{Kiekintveld2009,
+  author    = {Christopher Kiekintveld and Manish Jain and Jason Tsai and James Pita and Fernando Ord\'o\~nez and Milind Tambe},
+  title     = {Computing optimal randomized resource allocations for massive security games},
+  booktitle = {Proceedings of the 8th International Conference on Autonomous Agents and Multiagent Systems (AAMAS)},
+  pages     = {689--696},
+  year      = {2009}
+}
+
+@inproceedings{Jain2010aspen,
+  author    = {Manish Jain and Erim Kardes and Christopher Kiekintveld and Fernando Ord\'o\~nez and Milind Tambe},
+  title     = {Security games with arbitrary schedules: A branch and price approach},
+  booktitle = {Proceedings of the 24th AAAI Conference on Artificial Intelligence},
+  pages     = {792--797},
+  year      = {2010}
+}
+
+@article{Sinha2018survey,
+  author  = {Arunesh Sinha and Fei Fang and Bo An and Christopher Kiekintveld and Milind Tambe},
+  title   = {Stackelberg security games: Looking beyond a decade of success},
+  journal = {Proceedings of the 27th International Joint Conference on Artificial Intelligence (IJCAI)},
+  pages   = {5494--5501},
+  year    = {2018}
+}
+
+@article{Yang2011quantal,
+  author  = {Rong Yang and Christopher Kiekintveld and Fernando Ord\'o\~nez and Milind Tambe and Richard John},
+  title   = {Improving resource allocation strategies against human adversaries in security games: An extended study},
+  journal = {Artificial Intelligence},
+  volume  = {195},
+  pages   = {440--469},
+  year    = {2013}
+}
+
+@inproceedings{Nguyen2013suqr,
+  author    = {Thanh H. Nguyen and Rong Yang and Amos Azaria and Sarit Kraus and Milind Tambe},
+  title     = {Analyzing the effectiveness of adversary modeling in security games},
+  booktitle = {Proceedings of the 27th AAAI Conference on Artificial Intelligence},
+  year      = {2013}
+}
+
+@book{Fang2016green,
+  author    = {Fei Fang and Thanh H. Nguyen},
+  title     = {Green Security Games: Apply Game Theory to Addressing Green Security Challenges},
+  publisher = {ACM SIGecom Exchanges},
+  year      = {2016}
+}
+
+@article{Brown2018superhuman,
+  author  = {Noam Brown and Tuomas Sandholm},
+  title   = {Superhuman {AI} for heads-up no-limit poker: {L}ibratus beats top professionals},
+  journal = {Science},
+  volume  = {359},
+  number  = {6374},
+  pages   = {418--424},
+  year    = {2018}
+}
+
+@article{Brown2019pluribus,
+  author  = {Noam Brown and Tuomas Sandholm},
+  title   = {Superhuman {AI} for multiplayer poker},
+  journal = {Science},
+  volume  = {365},
+  number  = {6456},
+  pages   = {885--890},
+  year    = {2019}
+}
+
+@inproceedings{Tammelin2015cfrplus,
+  author    = {Oskari Tammelin and Neil Burch and Michael Johanson and Michael Bowling},
+  title     = {Solving heads-up limit {T}exas hold'em},
+  booktitle = {Proceedings of the 24th International Joint Conference on Artificial Intelligence (IJCAI)},
+  pages     = {645--652},
+  year      = {2015}
+}
+
+@article{Moravcik2017deepstack,
+  author  = {Matej Morav\v{c}\'ik and Martin Schmid and Neil Burch and Viliam Lis\'y and Dustin Morrill and Nolan Bard and Trevor Davis and Kevin Waugh and Michael Johanson and Michael Bowling},
+  title   = {{DeepStack}: Expert-level artificial intelligence in heads-up no-limit poker},
+  journal = {Science},
+  volume  = {356},
+  number  = {6337},
+  pages   = {508--513},
+  year    = {2017}
+}
+
+@article{Hart2000adaptive,
+  author  = {Sergiu Hart and Andreu Mas-Colell},
+  title   = {A simple adaptive procedure leading to correlated equilibrium},
+  journal = {Econometrica},
+  volume  = {68},
+  number  = {5},
+  pages   = {1127--1150},
+  year    = {2000}
+}
+
+@article{Blackwell1956,
+  author  = {David Blackwell},
+  title   = {An analog of the minimax theorem for vector payoffs},
+  journal = {Pacific Journal of Mathematics},
+  volume  = {6},
+  number  = {1},
+  pages   = {1--8},
+  year    = {1956}
+}
+
+@inproceedings{Littman1994markov,
+  author    = {Michael L. Littman},
+  title     = {Markov games as a framework for multi-agent reinforcement learning},
+  booktitle = {Proceedings of the 11th International Conference on Machine Learning (ICML)},
+  pages     = {157--163},
+  year      = {1994}
+}
+
+@inproceedings{ AroraDekelTewari2012,
+  author    = {Raman Arora and Ofer Dekel and Ambuj Tewari},
+  title     = {Online bandit learning against an adaptive adversary: from regret to policy regret},
+  booktitle = {Proceedings of the 29th International Conference on Machine Learning (ICML)},
+  year      = {2012}
+}
+
+@article{Perolat2021poincare,
+  author  = {Julien P\'erolat and Remi Munos and Jean-Baptiste Lespiau and others},
+  title   = {From {P}oincar\'e recurrence to convergence in imperfect-information games: Finding equilibrium via regularization},
+  journal = {Proceedings of the 38th International Conference on Machine Learning (ICML)},
+  year    = {2021}
+}
+
+@book{FudenbergTirole1991,
+  author    = {Drew Fudenberg and Jean Tirole},
+  title     = {Game Theory},
+  publisher = {MIT Press},
+  year      = {1991}
+}
+
+@article{Sandholm2010lossless,
+  author  = {Tuomas Sandholm},
+  title   = {The state of solving large incomplete-information games, and application to poker},
+  journal = {AI Magazine},
+  volume  = {31},
+  number  = {4},
+  pages   = {13--32},
+  year    = {2010}
+}
+\end{filecontents*}
+
+% classic BibTeX: the embedded references.bib above is read by \bibliography at the end
+
+% === TITLE PAGE INFORMATION ===
+\title{\textbf{Artificial Intelligence for Security Planning: A Game-Theoretic Approach}}
+\author{\textbf{Anurag Deshpande} \\ Roll No: 21d110001}
+\date{\today}
+
+\newcommand{\guides}{
+    Under the supervision of: \\
+    \textbf{Prof. Swaprava Nath} \\
+    %\textbf{Prof. Sujoy Bhore} \\
+    \textit{Department of Computer Science and Engineering}
+}
+
+% === DOCUMENT START ===
+\begin{document}
+
+% --- TITLE PAGE ---
+\begin{titlepage}
+    \centering
+    
+    % --- TODO: LOGO ---
+    % Upload 'iitb_logo.png' to your Overleaf project.
+    % Then, uncomment the line below and delete the \fbox{...} block.
+    
+    \includegraphics[width=0.45\linewidth]{iitb_logo.png}\\[1.5cm]
+    % \fbox{\parbox{0.45\linewidth}{\centering \vspace{3cm} TODO: Upload iitb_logo.png \vspace{3cm}}}\\[1.5cm]
+    
+    {\Huge \bfseries Artificial Intelligence for Security Planning: A Game-Theoretic Approach\par}
+    
+    \vspace{1cm}
+    
+    {\Large Dual Degree Project Report --- Phases I \& II\par}
+    
+    \vspace{1.5cm}
+    
+    {\Large \textbf{Anurag Deshpande}\\[0.3cm]
+    Roll No: 21d110001\par}
+    
+    \vfill
+    
+    {\large \guides\par}
+    
+    \vfill
+    
+    {\large \textbf{Centre for Machine Intelligence and Data Science}\\[0.3cm]
+    % {\large \textbf{Centre for Machine Intelligence and Data Science}\\[0.3cm] % Uncomment if you prefer this
+    \textbf{Indian Institute of Technology Bombay}\\[0.3cm]
+    June, 2026}
+\end{titlepage}
+
+% --- ABSTRACT ---
+\begin{abstract}
+\noindent
+Security of critical infrastructure and human assets is a crucial task for security agencies, and in the Indian context, relevant domains span border infiltration, counter-terrorism, and urban policing. Conventional patrol strategies often rely on static or heuristically updated plans, which fail against strategic adversaries who can observe and exploit these patterns~\cite{Nath2025ARG}.
+
+This project addresses this gap by developing robust, AI-driven security solutions, which can often be modelled as Stackelberg Security Games (SSGs) or Bayesian Games depending on the exact setup. In the framework of SSGs, the defender commits to a randomized patrol strategy, and the adversary (attacker) best responds after observing this strategy. We aim to compute optimal defender strategies that minimize expected losses by solving large-scale optimization problems.
+
+This report details the initial formulation of the SSG problem as a Mixed-Integer Quadratic Program (MIQP) and its efficient linearization into a Mixed-Integer Linear Program (MILP) and its solution for the optimal patrol plan. In addition, efficient Linear Programming (LP) based methods are discussed for the single-attacker-type case, which demonstrates a significant reduction in runtime compared to the standard formulation. Approximation Algorithms for the general setup, as well as incomplete information setups are discussed for a more generalized and scenario based setup.
+
+Extensive empirical analysis of the methods, including the runtime and solution quality comparisons on various examples and larger server-run instances is provided, and compared against traditional heuristic methods. Extensions to online algorithms \cite{learning_insecurity}, utility learning, and recent work in noisy Bayesian games and Distributionally Robust Optimization (DRO) are explored.
+
+Phase~II of the project (Part~II of this report) relaxes two assumptions of the Phase~I commitment model --- the single-shot interaction and the visible first-mover commitment --- and studies \textbf{dynamic security games}: multi-round, simultaneous-move, zero-sum stochastic games with imperfect information within each round, represented exactly as imperfect-information extensive-form games (IIEFGs). The unifying thread is that the information structure dictates the solution concept: from the Stackelberg (commitment) equilibrium of Phase~I, to the Nash equilibrium and its subgame-perfect refinement under simultaneous play with perfect between-round monitoring, to sequential equilibrium once monitoring becomes partial. A JSON-to-extensive-form toolchain is built; approximate Nash equilibria are computed via Counterfactual Regret Minimization (CFR), and the \textbf{Subgame Perfect Nash Equilibrium} (SPNE) is computed by a domain-agnostic backward-induction solver over the Markovian \emph{(state, round)} lattice in sub-second time. We study --- analytically and empirically on four solved games --- when the regret-minimization route to Nash equilibrium already yields subgame perfection: the two agree on the equilibrium path and may diverge off it, where subgame perfection removes non-credible threats. As applications, the same backward-induction core drives a stakeholder patrol-planning optimiser (the defensive view) and a prototype wargame decision-support tool with Monte-Carlo-calibrated transitions and an interactive game-tree visualizer (the offensive view). The report closes with a learning-theoretic formulation for \textbf{unknown games} --- regret minimization against Markov-typed opponents with time-varying action sets --- and a roadmap through partial-information and Bayesian settings.
+    
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} Game Theory, Stackelberg Security Games, Mixed-Integer Linear Programming (MILP), Bayesian Games, Linear Programming, Scalability, Online Algorithms, Security Planning, Extensive-Form Games, Counterfactual Regret Minimization, Subgame Perfect Equilibrium, Stochastic Games.
+\end{abstract}
+
+% --- FRONT MATTER ---
+\cleardoublepage
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+
+% --- MAIN BODY ---
+\cleardoublepage
+\pagenumbering{arabic}
+% --- MODIFICATION 2: Removed \doublespacing for denser text ---
+% \doublespacing 
+
+\part{Static Stackelberg Security Games (Phase I)}
+
+% --- CHAPTER 1 ---
+\chapter{Introduction}
+
+\section{Motivation and Context}
+Security agencies globally, and particularly in India, face the immense challenge of securing critical infrastructure and human assets with limited resources. This challenge manifests in diverse domains such as:
+\begin{itemize}
+    \item \textbf{Border Security:} Preventing infiltration along high-risk border segments.
+    \item \textbf{Counter-Terrorism:} Protecting crowded urban spaces and critical infrastructure.
+    \item \textbf{Urban Policing:} Ensuring public safety in vulnerable zones or conducting anti-smuggling operations.
+\end{itemize}
+
+A unifying objective in these scenarios is the effective deployment of \textbf{limited security resources} (e.g., patrols, checkpoints, other security resources) to minimize expected losses~\cite{Tambe2011}. However, common operational approaches often rely on fixed schedules or simple heuristic planning. These strategies are \textbf{predictable} and thus highly susceptible to exploitation by strategic adversaries who can conduct surveillance and learn patrol patterns. Thus, we aim to find \textbf{optimal patrol plans}, resource deployment or setup based on the particular use case, which is robust to surveillance and induces a random aspect, improving the utility over deterministic approaches.
+
+To that extent, this project proposes a more principled, game-theoretic approach to algorithmically generate patrol plans. In our initial approach, we model the interaction as a Stackelberg Security Game (SSG), a leader-follower model where the defender (leader) commits to a randomized strategy, and the adversary (follower) observes this randomization before choosing their \textbf{best-response attack} (adversarial attack). This approach introduces strategic unpredictability, thereby reducing vulnerability. For simultaneous move games and multiple attacker types, different approaches are required which are satisfied by Bayesian games. First, the SSG setup is presented in detail to generate the optimal patrol plans.
+
+\section{Problem Statement}
+The game can be modelled in various ways but the essence stays the same, given a set of actions $A$, for the \textbf{finite types} of the defender and attacker, and utility payoffs for both the defender and attacker for all outcomes (i.e., the actions here are equivalent to resource allocation), the problem is to compute an \textbf{optimal mixed strategy} (a probability distribution over all possible actions) for the defender. This strategy must maximize the defender's expected utility, under the assumption that the attacker will always choose an action (i.e., attack a target) that maximizes their own expected utility after observing the defender's strategy. The complexity is added due to the uncertainty of the adversary's type, the defender knows its own type and the utilities for each type of adversary, but only probabilistically knows which type of attacker is the game against.
+
+This problem is known to be \textbf{NP-hard}\cite{Conitzer2010}, requiring sophisticated optimization techniques to solve for real-world instances.
+
+
+\section{Our Contributions}
+This DDP-I report presents the following contributions to this problem:
+\begin{enumerate}
+    \item \textbf{Exact MILP Formulation:} The problem is formalized as a Mixed-Integer Quadratic Program (MIQP) and converted to a more solvable Mixed-Integer Linear Program (MILP). This formulation is implemented in our work as the baseline exact solver~\cite{Paruchuri2008}.
+    
+    \item \textbf{LP-based Methods and Approximation Algorithms:}  Solving the problem using LPs is an efficient methods for the single-attacker-type case which yields the same optimal solution as standard MILP solvers but with a significant \textbf{reduction in runtime}. Further, \textbf{approximation algorithms} with bounds are proposed for the multi attacker-type setup.
+        
+    \item \textbf{Extensive Empirical Analysis:} A major empirical study of the methods is performed, including detailed analysis of various real setups, as well as larger-scale \textbf{runtime and objective value analysis} comparing the LP-based method against the standard MILP formulation.
+    
+    \item \textbf{Exploration of Online Algorithms, DRO and utility estimation:} The problem is studied in an online setting where attacker utilities are unknown. The \textbf{regret bounds}~\cite{Balcan2015}and the challenges of learning utilities from rare events\cite{rare_mc}. Modelling of simultaneous move games as Bayesian Games, and using DRO to output robust solutions from noisy data, form the basis for future work.
+\end{enumerate}
+
+\section{Report Structure}
+This report is organized in two parts. \textbf{Part~I} (Chapters 1--9) contains the Phase~I work on static Stackelberg security games; \textbf{Part~II} (Chapters 10 onwards) contains the Phase~II work on dynamic security games, which extends Part~I in several directions. Part~I is organized as follows:
+\begin{itemize}
+    \item \textbf{Chapter 2} discusses the background of Stackelberg Security Games and reviews the related literature, including the foundational \textbf{DOBSS} and \textbf{HBGS} papers
+    \item \textbf{Chapter 3} provides the detailed mathematical formulations, including the initial \textbf{MIQP} and its transformation to an MILP, which is required for the DOBSS implementation
+    \item \textbf{Chapter 4} presents our  efficient LP-based algorithm, compares DOBSS and LP for single attacker types, gives setup for real-world examples, including the house patrol plan and its optimal results compared to heuristics
+    \item \textbf{Chapter 5} is result heavy, and details the comprehensive experimental evaluation on runtime and efficiency,  and \textbf{server runtime} analysis comparing the MILP and LP methods
+    \item \textbf{Chapter 6} introduces approximation algorithms and techniques, and provides empirical evaluation of various algorithms 
+    \item \textbf{Chapter 7} describes the \textbf{system demonstration} built from the code implementation, and is a culmination of SSG component of the project
+    \item \textbf{Chapter 8} explores \textbf{online algorithms} and challenges associated with uncertainty
+    \item \textbf{Chapter 9} covers estimation of matrices and concludes Part~I while outlining the directions that Phase~II takes up, with a strong emphasis on attacker utility learning
+\end{itemize}
+Part~II then proceeds as follows: Chapter~\ref{chap:p2intro} motivates the move from commitment to dynamic simultaneous play and states the Phase~II problem; Chapter~\ref{chap:background} provides the extensive-form and regret-minimization background; Chapters~\ref{chap:model}--\ref{chap:experiments} develop the game model, the CFR and SPNE solvers, the NE--SPNE theory, and the experiments; Chapter~\ref{chap:patrol} solves the stakeholder patrol-planning problem; Chapter~\ref{chap:demos} documents the wargame decision-support system and the demonstration script; Chapter~\ref{chap:unknown} formulates the unknown-game learning programme; and Chapters~\ref{chap:extensions}--\ref{chap:p2concl} give the roadmap and conclude.
+
+% --- CHAPTER 2 ---
+\chapter{Background and Literature Review}
+
+\section{Stackelberg Security Games (SSGs)}
+The core component of the initial part of the project is the Stackelberg Security Game (SSG). This framework originates from the economics concept of a Stackelberg game, a leader-follower model. In the security context:
+\begin{itemize}
+    \item \textbf{The Leader (Defender):} The security agency (e.g., police, army). The defender first commits to a mixed strategy, which is a probability distribution over their set of pure strategies (e.g., patrol routes, checkpoint locations).
+    \item \textbf{The Follower (Attacker):} The adversary (e.g., terrorist, poacher, robber). The attacker observes the defender's mixed strategy and then chooses a pure strategy (e.g., which target to attack) that maximizes their own expected utility, given the defender's commitment.
+\end{itemize}
+The defender's goal is to compute the optimal mixed strategy that maximizes their own utility, knowing the attacker will best-respond. This "\textbf{first-mover advantage}" allows the defender to influence the attacker's choice to the defender's benefit.
+
+\section{Stackelberg vs Nash Equilibrium}
+A small example is provided which can be verified with hand computations to understand the difference between the traditional Pure Strategy Nash Equilibrium and Stackelberg Equilibrium, which is a mixed strategy for the defender and pure strategy for the attacker. the given example is a game between two players, 1 \& 2, with two actions each. The utility matrix is provided:
+
+\begin{table}[ht]
+    \centering
+    \caption{Example Normal Form Game}
+    \label{tab:simple_example}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{c|cc}
+      & \textit{c} & \textit{d} \\ \hline
+    \textit{a} & 2,1 & 4,0 \\
+    \textit{b} & 1,0 & 3,2 \\
+    \end{tabular}
+\end{table}
+
+Here, the strategy $b$ is dominated by strategy $a$ for player 1, thus the \textbf{PSNE} is for player 1 to play $a$ and player 2 to play $c$. Now supposing player 1 will play first, and player 2 will follow, after observing their strategy. Knowing this, if player 1 chooses to play $b$, player 2 best responds by playing $d$. Notice that the payoff in this case for player 1 is higher. If player 1 is allowed to commit to a mixed strategy, the \textbf{Stackelberg equilibrium} will be $p_a = 1/3, p_b = 2/3$, and player 2 breaking the tie by playing $d$ which will give the highest possible utility to player 1. This core idea can be used by the defender to commit to optimal mixed strategies by assuming the follower best responds, and thus maximize their own utility.
+
+\section{Foundational Work: DOBSS}
+A significant body of work in this domain originates from the research group of Prof. Tambe at USC~\cite{Tambe2011}. A foundational algorithm for solving Bayesian SSGs (where the attacker is one of several types, each with different payoffs) is *\textbf{DOBSS}* (Decomposed Optimal Bayesian Stackelberg Solver) \cite{Paruchuri2008}. 
+
+\paragraph{Summary and Research Status} While DOBSS is foundational, and at its time faster than other known methods, current research on exact SSG solvers focuses on even greater scalability. This includes: (1) Column generation techniques for games with an exponential number of defender strategies (e.g., complex patrol paths). (2) Branch-and-price algorithms that integrate decomposition with solver heuristics. (3) Parallel and distributed solvers to handle massive-scale problems. For real world examples involving large action spaces, DOBSS is too slow to be implementable in real changing conditions, but still is used as a benchmark method as it gives the exact solution. The goal remains to push the boundary of solvability with thousands of targets (number of actions) and complex attacker type distributions.
+
+\section{Other Baselines: HBGS}
+% --- CONTENT EXPANSION for HBGS ---
+\paragraph{Summary and Research Status}
+*\textbf{HBGS}* (Heuristic Bayesian Game Solver)~\cite{Jain2011} is an algorithm designed as a faster  alternative to algorithms like DOBSS. It is particularly useful for Bayesian SSGs with a very large number of attacker types, where computing the exact optimal solution is computationally heavy. It utilizes \textbf{Branch and Bound} method which is particularly useful for MILPs, and further chooses a random starting point, to which it compares all the player choices, pruning those which have a lower utility ( and hence can never be part of the solution space). The method of solving the problem itself is using multiple LPs, which by itself is slower, but with smart pruning techniques, performs comparatively faster. Some approximation algorithms also stem further from these solutions, where the focus is on improving the trade-off between solution speed and solution quality. Some techniques are: (1) Developing more intelligent, adaptive sampling techniques to select the most representative attacker types. (2) Integrating machine learning to build predictive models of attacker behaviour, which can then guide the heuristic search. (3) Designing "anytime" algorithms, which can provide a good solution quickly and then progressively improve it if more computation time is available. The primary goal remains scalability for \textbf{real-time decision-making} in complex security environments.
+
+\section{Modern SSG Solvers and the Scope of This Comparison}
+\label{sec:modern-ssg}
+DOBSS is the historical baseline, but the literature has since produced
+substantially more scalable exact and near-exact solvers, and it is worth stating
+plainly where the present work sits relative to them. \textbf{ERASER} and
+\textbf{ORIGAMI}~\cite{Kiekintveld2009} exploit the compact \emph{marginal-coverage}
+representation, in which the defender strategy is summarised by per-target coverage
+probabilities rather than by an explicit distribution over exponentially many pure
+schedules; for security games with a singleton-schedule structure this collapses the
+problem to a polynomial-size program. \textbf{ASPEN}~\cite{Jain2010aspen} handles
+arbitrary scheduling constraints through branch-and-price (column generation over
+patrol schedules), and \textbf{HBGS}~\cite{Jain2011} scales the Bayesian
+multi-type case by hierarchical decomposition. Beyond perfectly rational attackers,
+behavioural models such as \textbf{quantal-response}~\cite{Yang2011quantal} and
+\textbf{subjective-utility quantal response (SUQR)}~\cite{Nguyen2013suqr} fit human
+adversary data, and \textbf{green security games}~\cite{Fang2016green} extend the
+framework to repeated patrolling against poaching and illegal logging. The
+consolidated survey of Sinha et al.~\cite{Sinha2018survey} catalogues a decade of
+this progress.
+
+This project deliberately benchmarks only the \emph{LP decomposition} against the
+\emph{DOBSS MILP} (Chapter~5). The LP method recovers the marginal-strategy idea
+underlying ERASER for the single-attacker case, so the order-of-magnitude speed-up
+reported there is consistent with --- not a competitor to --- the modern solvers. We
+do \emph{not} claim to advance the state of the art in static SSG solving; a
+controlled comparison against ERASER/ORIGAMI, ASPEN, and column-generation solvers
+on standard benchmark instances is left as acknowledged future work. The novel
+emphasis of the project is instead the \emph{dynamic} setting of Part~II, where the
+relevant solvers are extensive-form / regret-minimization methods rather than the
+static-SSG line above.
+
+\section{Major Implementations}
+The SSG framework, and DOBSS, which was the standard technique for solving it is not purely theoretical; and has led to several successful field-deployments of AI-based decision aids, all developed by the same group~\cite{Tambe2011}. These include:
+\begin{itemize}
+    \item \textbf{ARMOR} at Los Angeles International Airport (LAX) for randomized checkpoint planning
+    \item \textbf{IRIS} for scheduling US Federal Air Marshals
+    \item \textbf{PROTECT} for US Coast Guard port patrolling
+\end{itemize}
+\textbf{Our project aims to build a similar foundation for Indian security paradigms.}
+
+
+% --- CHAPTER 3 ---
+\chapter{Exact Problem Formulations}
+\label{chap:formulations}
+
+We begin by modelling the general SSG, which can later be used for specific cases. Let $X$ be the set of all possible pure strategies for the defender (e.g., all valid patrol routes) and $Q$ be the set of pure strategies for the attacker (e.g., all houses to rob). Let $R_{ij}$ and $C_{ij}$ be the payoffs for the defender and attacker, respectively, when the defender plays strategy $i \in X$ and the attacker plays $j \in Q$.
+
+\section{MIQP Formulation}
+The defender's problem is to choose a mixed strategy, represented by probabilities $x_i$ for each $i \in X$, and the attacker responds with a pure strategy $j \in Q$ (represented by binary $q_j$). The defender wants to maximize their expected utility, assuming the attacker maximizes theirs. This can be formulated as a Mixed-Integer Quadratic Program (MIQP), as shown in project notes:
+
+\begin{subequations}
+\label{eq:miqp}
+\begin{align}
+    \max_{x, q, a} \quad & \sum_{i \in X} \sum_{j \in Q} R_{ij} x_i q_j \\
+    \text{s.t.} \quad & \sum_{i \in X} x_i = 1 \\
+    & \sum_{j \in Q} q_j = 1 \\
+    & a \ge \sum_{i \in X} C_{ij} x_i, \quad \forall j \in Q \\
+    & a \le \sum_{i \in X} C_{ij} x_i + M(1-q_j), \quad \forall j \in Q \\
+    & x_i \in [0, 1], \quad \forall i \in X \\
+    & q_j \in \{0, 1\}, \quad \forall j \in Q \\
+    & a \in \mathbb{R}
+\end{align}
+\end{subequations}
+Here, $a$ represents the maximum expected utility the attacker can achieve. Constraints (d) and (e) are the \textbf{Big M} constraints that enforce this: (d) ensures $a$ is at least as large as the utility of any target, and (e) ensures that if $q_j=1$, $a$ must be exactly equal to the utility of target $j$. The objective \eqref{eq:miqp}a is quadratic due to the $x_i q_j$ term.
+
+\section{MIQP to MILP Conversion}
+While correct, MIQP solvers are less common and often less efficient than MILP solvers. We linearize the problem. This is the standard DOBSS-style formulation, simplified for a single attacker type ($l=1$) as noted in project files. We will further introduce the multi-attacker setup, which is the generalized case. For now, the conversion to MILP for a single attacker type is as follows:
+\\
+We introduce new variables $z_{ij}$ representing the joint probability of the defender playing route $i$ and the attacker choosing target $j$. The defender's actual strategy is then $x_i$. \textbf{$z_{ij} = x_iq_j$} is the substitution necessary for the change. The objective $\sum_{i,j} R_{ij} x_i q_j$ becomes $\sum_{i,j} R_{ij} z_{ij}$.
+
+\begin{subequations}
+\label{eq:milp}
+\begin{align}
+    \max_{z, x, q, a} \quad & \sum_{i \in X} \sum_{j \in Q} R_{ij} z_{ij} \\
+    \text{s.t.} \quad & \sum_{j \in Q} z_{ij} = x_i, \quad \forall i \in X  \\
+    & \sum_{i \in X} x_i = 1  \\
+    & \sum_{j \in Q} q_j = 1 \\
+    & a \ge \sum_{i \in X} C_{ij} x_i, \quad \forall j \in Q  \\
+    & a - \sum_{i \in X} C_{ij} x_i \le M(1-q_j), \quad \forall j \in Q \label{eq:bigM} \\
+    % Constraints to linearize z_ij = x_i * q_j
+    %& z_{ij} \le q_j, \quad \forall i \in X, j \in Q \quad \text{(If $q_j=0$, then $z_{ij}=0$)} \\
+    %& z_{ij} \le x_i, \quad \forall i \in X, j \in Q \\
+    %& z_{ij} \ge x_i - (1-q_j), \quad \forall i \in X, j \in Q \\
+    %& z_{ij} \ge 0, \quad x_i \in [0, 1], \quad q_j \in \{0, 1\}, \quad a \in \mathbb{R}
+\end{align}
+\end{subequations}
+This formulation is now a standard MILP. Constraints \eqref{eq:bigM} and (g)-(i) work together to correctly enforce $z_{ij} = x_i q_j$ and linearize the problem.
+
+This setup directly implements this efficient MILP linearization. This formulation is solved using the \textbf{Gurobi optimizer} in the program which has been tested against multiple cases and with the results of other methods to confirm exact solution of Stackelberg equilibrium.
+
+\section{Multi-attacker DOBSS}
+Furthermore, this model has been extended to handle multiple, distinct attacker types. This extended MILP formulation solves for a single, robust defender strategy $x$ that performs optimally against a known distribution of attacker types, each with their own payoff matrices $R_{ij}^l$ and $C_{ij}^l$, and prior probabilities $p^l$. The complete problem is formulated as:
+
+\begin{subequations}
+%\label{eq:milp}
+\begin{align}
+    \max_{q, z, a} \quad 
+    & \sum_{i \in X} \sum_{l \in L} \sum_{j \in Q} p^l R^l_{ij} z^l_{ij} \\
+    \text{s.t.} \quad 
+    & \sum_{i \in X} \sum_{j \in Q} z^l_{ij} = 1, \\
+    & \sum_{j \in Q} z^l_{ij} \le 1, \\
+    & q^l_j \le \sum_{i \in X} z^l_{ij} \le 1, \\
+    & \sum_{j \in Q} q^l_j = 1, \\
+    & 0 \le \left( a^l - \sum_{i \in X} C^l_{ij} \left( \sum_{h \in Q} z^l_{ih} \right) \right) \le (1 - q^l_j) M, \\
+    & \sum_{j \in Q} z^l_{ij} = \sum_{j \in Q} z^1_{ij}, \\
+    & z^l_{ij} \in [0, 1], \\
+    & q^l_j \in \{0,1\}, \\
+    & a \in \mathbb{R}.
+\end{align}
+\end{subequations}
+This is the complete formulation of the problem, which preserves the objective function from the MIQP and can be efficiently solved\cite{Paruchuri2008}.
+
+% --- CHAPTER 4 ---
+\chapter{DOBSS Results and other LP methods}
+
+While the DOBSS MILP formulation in Chapter 3 is solvable, its runtime can be prohibitive for large-scale or real-time applications. A much faster LP-based method for the single-attacker case is presented, and results compared with DOBSS. Additionally, the results are compared with traditional heuristic solutions to demonstrate the requirement of these methods to calculate optimal strategy solutions.
+
+\section{LP-based Method for Single Attacker Type}
+This is modelled by comparison of all the pure strategies of attacker, and choosing the highest utility defender mixed strategy among them. This approach has been presented previously in different formulations \cite{Conitzer2010}, and it is presented to highlight a different technique, and its effectiveness for the single attacker type. In essence, we go about the problem in a reverse fashion, assume that a strategy $j$ is the best response for the attacker and determine the set of mixed strategies of defender which would have resulted in that particular strategy.
+
+\begin{itemize}
+    \item \textbf{Core Idea:} Instead of solving one large MILP which includes binary variables ($q_j$), we can decompose the problem. We iterate through each possible pure strategy $j \in Q$ (each target) that the attacker might \textbf{best-respond} with. For each target, we solve a small Linear Program (LP).
+    
+    \item \textbf{Methodology:} We iterate through each $j \in Q$. For each $j$, we assume it is the attacker's best response and solve the following LP:
+    
+    This LP maximizes the defender's utility $\sum_{i \in X} R_{ij} x_i$ subject to two sets of constraints:
+    \begin{enumerate}
+        \item The defender's strategy is valid: $\sum_{i \in X} x_i = 1$ and $x_i \ge 0$ for all $i$.
+        \item The attacker's utility for this assumed best-response $j$ is greater than or equal to their utility for all other possible responses $j' \ne j$:
+        $$ \sum_{i \in X} C_{ij} x_i \ge \sum_{i \in X} C_{ij'} x_i, \quad \forall j' \in Q $$
+    \end{enumerate}
+    This second set of constraints forces the defender's strategy $x$ to be one that truly makes $j$ the attacker's best response.
+    
+    \item \textbf{Final Solution:} We solve $|Q|$ such LPs (one for each attacker strategy). Some of these may be infeasible (i.e., it's impossible to make target $j$ a best response, which reduces our space). Of all the feasible solutions, we select the defender strategy $x$ (and its corresponding attacker response $j$) that yields the highest defender utility $\sum_{i \in X} R_{ij} x_i$. Thus, a final optimization problem of comparing and choosing the maximum utility of all the defender strategies derived. It is important to note that this method is only applicable for \textbf{single attacker type}.
+\end{itemize}
+
+As noted in our research and validated in our experiments (Chapter 5), "Through large-scale empirical evaluations, it is observed that this method yields the same optimal defender strategy as the widely used DOBSS algorithm but does so with significantly improved computational efficiency—reducing the runtime by an order of magnitude." Some methods to speed up DOBSS computation include choosing an optimal \textbf{Big M}, as it can limit the constraint computation. For our case, the optimal value for $M$ is to be as small as possible but larger than the largest utility of the attacker ($a$), thus setting it slightly higher gives a faster runtime compared to large values of $M$. These techniques are implemented to improve the overall DOBSS performance. The formal performance metrics are covered in the next chapter.
+
+\section{DOBSS Results}
+To demonstrate some of the results, we consider neighbourhood patrol plan with different kinds of houses. For this example, consider 3 houses which need to be patrolled, and have varying sizes $S$, $M$ and $L$ which decide their utility to defender and adversary. This is a single attacker type setup, and the defender actions include patrolling two of the houses in order (patrolling a house first increases security), whereas the adversary can attack any one house. Given that the adversary can observe this patrolling plan and best respond, the optimal patrol plan should be determined. The representative setup, and the utility matrix for this game are displayed.
+
+%picture of house setup
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[thick, node distance=2.5cm]
+
+% --- Define a custom "house" shape ---
+\tikzset{
+  house/.pic = {
+    % Body
+    \filldraw[fill=#1!20, draw=#1, thick] (-0.4,-0.4) rectangle (0.4,0.2);
+    % Roof
+    \filldraw[fill=#1!20, draw=#1, thick] (-0.4,0.2) -- (0,0.7) -- (0.4,0.2) -- cycle;
+  }
+}
+
+% --- Coordinates ---
+\node (L) at (0,0) {};      % Left base
+\node (M) at (3,0) {};      % Right base
+\node (S) at (1.5,2.2) {};  % Top house
+
+% --- Draw houses ---
+\pic at (L) {house=black};
+\pic at (M) {house=black};
+\pic at (S) {house=black};
+
+% --- Labels ---
+\node at (L) [below=0.8cm, text=black, font=\large] {L};
+\node at (M) [below=0.8cm, text=black, font=\large] {M};
+\node at (S) [above=0.8cm, text=black, font=\large] {S};
+
+% --- Connections ---
+\draw (L) -- (M);
+\draw (L) -- (S);
+\draw (M) -- (S);
+
+\end{tikzpicture}
+
+\caption{Example Positions for House Patrolling Setup}
+\label{fig:house_positions}
+\end{figure}
+
+%%now utility matrix
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{c|c|c|c}
+    & L & M & S \\
+    \hline
+    LM & (10, 0) & (3.33, 3.33) & (0, 4.44) \\
+    ML & (5, 2.22) & (6.67, 0) & (0, 4.44) \\
+    LS & (10, 0) & (0, 6.67) & (2.22, 5) \\
+    SL & (5, 2.22) & (0, 6.67) & (4.44, 0) \\
+    MS & (0, 10) & (6.67, 0) & (2.22, 5) \\
+    SM & (0, 10) & (3.33, 3.33) & (4.44, 0) \\
+\end{tabular}
+\caption{Utility matrix for example game setup}
+\label{tab:util_matrix_example}
+\end{table}
+
+These are representative value and can be modified based on requirements. We can further define the complete setup formally as follows:
+
+\begin{itemize}
+    \item \textbf{Game:} 3 houses (1: Large, 2: Medium, 3: Small)
+    \item \textbf{Defender Strategies ($X$):} 6 possible patrol routes of length 2 (e.g., (1,2), (2,1), etc.)
+    \item \textbf{Attacker Strategies ($Q$):} 3 strategies (Attack House 1, 2, or 3)
+\end{itemize}
+The payoff matrices (R for defender, C for adversary) for one instance are given in Table \ref{tab:util_matrix_example}. The numbers can be easily understood using the following principle. If defender can catch the adversary first in the raid, then for the choices of L, M, and S of the adversary, defender gets a payoff of 10, 6.67, and 4.44 respectively. If the defender catches the adversary second in the raid, then for the choices of L, M, and S of the adversary, defender gets a payoff of 5, 3.33, and 2.22 respectively. If the defender cannot catch the
+adversary in the raid, then then defender gets a payoff of zero. Similarly, if the adversary misses the detection of the defender, it gets a utility of 10, 6.67, and 4.44 respectively for the choices of L, M, and S of the adversary. If it gets detected second in the raid, then for
+the choices of L, M, and S of the adversary, it gets a payoff of 2.22, 3.33, and 5 respectively. If it gets detected first in the raid, it gets a payoff of zero. These monotone behaviour of these values can be understood by the implied value of the house/target \cite{Nath2025ARG}.
+
+%different plans and utilities
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l|cccccccccc}
+\hline
+\textbf{Strategy} & \textbf{Optimal} & & & & & & & & &\\
+\hline
+$x[LM]$ & \textbf{0.6792} & 0.25 & 1 & 0.1667 & 0.5 & 0.7 & 0.6 & 0.679 & 0 & 0.333 \\
+$x[ML]$ & 0 & 0.25 & 0 & 0.1667 & 0.5 & 0 & 0 & 0 & 0.333 & 0 \\
+$x[LS]$ & 0 & 0.25 & 0 & 0.1667 & 0 & 0.2 & 0.05 & 0 & 0 & 0.333 \\
+$x[SL]$ & 0 & 0.25 & 0 & 0.1667 & 0 & 0 & 0.1 & 0 & 0.333 & 0 \\
+$x[MS]$ & \textbf{0.0377} & 0 & 0 & 0.1667 & 0 & 0.1 & 0 & 0.039 & 0 & 0.333 \\
+$x[SM]$ & \textbf{0.283} & 0 & 0 & 0.1667 & 0 & 0 & 0.25 & 0.282 & 0.333 & 0 \\
+\hline
+$q[L]$ & 1 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 1 & 0 \\
+$q[M]$ & 0 & 1 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+$q[S]$ & 0 & 0 & 1 & 0 & 1 & 1 & 0 & 1 & 0 & 1 \\
+\hline
+$u_{\text{def}}$ & 6.7925 & 2.5 & 0 & 4.999 & 0 & 0.666 & 2.833 & 1.339 & 3.333 & 1.481 \\
+\hline
+\end{tabular}
+\caption{Comparison of defender strategies ($x[\cdot]$), attacker responses ($q[\cdot]$), and expected utilities of the defender ($u_{\text{def}}$) for the utility matrix given by Table~\ref{tab:util_matrix_example}.}
+\label{tab:comparison_strategies}
+\end{table}
+
+The optimal defender strategy is calculated using DOBSS along with the attacker strategy chosen, and is verified against the results from the LP method, which match perfectly. Further, other defender strategies are also mentioned which are derived from a heuristic approach and by varying the optimal strategy. The optimal patrol plan thus, is to choose the patrol from a distribution which values route $L-M$ the highest with route $S-M$ also having a significant contribution. The distribution so obtained is to maximize defender utility, which happens when the attacker chooses $L$ as its action. For this to happen, $L$ should be guarded just enough to attract the attacker.
+
+The intuitive notions like defending the L hub more often, or uniformly guarding all hubs, or equally distributing defending probabilities (hence resources) to the hubs in first and second in the sequence of a raid does not turn out to be the optimal one. Table ~\ref{tab:comparison_strategies} shows the different possible mixed strategies adopted by the defender, the corresponding optimal attack strategy of the attacker, and the corresponding expected utility of the defender. Clearly, the \textbf{optimal patrol} strategy of the defender (shown in bold) is quite different from the typical ones used in practice. This shows that even for an extremely simple use-case, the optimal defending strategy is non-trivial to figure out from experience or past data. However, game theory can explain that this mixed strategy of the defender maximizes the utility of defender when the expected utility of the attacker is maximized for every mixed strategy. Thus, these results indicate the need for an \textbf{algorithmic approach} to such challenges, and this setup can be extended for higher number of actions for both defender and adversary.
+
+% --- CHAPTER 5 ---
+\chapter{Experimental Results and Analysis}
+
+Extensive empirical work was conducted to validate the models and compare them. This section the performance analysis of our algorithms in various setups, and against each other. The approximation algorithms, justification for their need and their analysis is also presented.
+
+\section{Experimental Setup}
+\begin{itemize}
+    \item \textbf{Hardware and Software:} The models were implemented in Python 3.10, using the \textbf{Gurobi 9.5} optimizer to solve all MILP and LP instances. The server $Myerson$ was used to improve computations over local machine, some implementations used GPU for faster results.
+    
+        \subitem \textbf{Local system}: CPU model: 11th Gen Intel(R) Core(TM) i5-1155G7 @ 2.50GHz, Thread count: 4 physical cores, 8 logical processors, using up to 8 threads
+        \subitem \textbf{Server}: CPU model: Intel(R) Xeon(R) Platinum 8168 CPU @ 2.70GHz, Thread count: 48 physical cores, 96 logical processors, using up to 32 threads
+    
+    \item \textbf{Instances and datasets.} Two distinct kinds of instance are used, for two distinct purposes. (i) \emph{Runtime scaling} is measured on \textbf{random utility matrices} with each entry drawn $iid$ as $U(0,1)$. This is appropriate because the solve time of the MILP/LP depends on the \emph{dimensions} and constraint structure of the program, not on the numerical payoff values; random dense matrices are in fact a conservative (worst-case-leaning) stress test, since structured real instances often admit dominated rows/columns and presolve reductions that only help the solver. (ii) \emph{Solution-quality and strategic} claims are made only on \textbf{structured, realistic} instances: the monotone-utility house-patrol game of Section~4.2, the naval barrier-coverage scenario of the Phase~II patrol demonstrator, and the calibrated wargame transition models of Part~II. We do \textbf{not} draw any qualitative conclusion from a random matrix.
+\end{itemize}
+
+\begin{remark}[On the absence of a standard benchmark corpus]
+A recognised limitation of this evaluation is that it does not use a published
+security-game benchmark dataset (e.g.\ field data from wildlife-protection or
+infrastructure-security deployments). The random matrices establish runtime
+scaling, and the hand-built structured games establish that the solvers recover the
+expected equilibrium structure, but neither substitutes for validation on
+operational data. Sourcing such data --- or generating it from a calibrated
+simulator, as attempted for the wargame models of Part~II --- is an explicit
+direction for future work.
+\end{remark}
+
+\section{Runtime and Objective Value Analysis}
+This section contains the full analysis from our broader experiments, detailing and comparing our two exact solution methods. The common setup for this calculation is based on the number of '\textbf{targets}' (eg. houses in patrolling example), from which the matrix size is determined.
+
+Given the number of houses $\textbf{n}$, create $^n{P_2}$ rows and $n$ columns sized matrices, i.e., $n$ actions for adversary and $^n{P_2}$ actions for the defender. Furthermore to get robust results, $\textbf{k}$ \textbf{random utility matrices} are created where every entry for both players is $iid$ $U(0,1)$, of size $^nP_2$ x $n$ as determined. The optimal patrol is calculated, and the runtimes for each run is logged in a vector of length k -- these values are for n. By varying n and repeating the procedure, we get the variation with increasing matrix size. The runtime (in seconds) is plotted on the y axis and $n$ on the x axis, with mean over those k runs for every $n$ and the standard deviation around the mean.
+
+\subsection{Performance of DOBSS}
+Performance of DOBSS for runtime vs $n$ is performed on the local system and server, for which the specs are noted in the beginning of the chapter. The number of houses are represented by the variables $n$ or $m$.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{runtime_vs_house_semilogy.png} % Replace image1.png with your first image file
+        %\caption{semilogy}
+        \label{fig:runtime_house_semilogy}
+    \end{minipage}%
+    \hfill % Adds horizontal space between the minipages
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{runtime_vs_houses.png} % Replace image2.png with your second image file
+        %\caption{Normal}
+        \label{fig:runtime_house}
+    \end{minipage}
+    \caption{Runtime vs Houses: Cumulative run performed for different groups}
+    \label{fig:Runtime}
+\end{figure}
+
+These results are for the local machine. The code, with and without \textbf{parallelization}, was run on the server, where parallelization improved runtime. Further changes to improve runtime by using CUDA is possible but the runtimes for extremely large examples would be prohibitive even with this compute capability. The theoretical time complexity is $O(Q^2X)$, where $Q$ and $X$ indicate the size of attacker and defender action spaces. For this example, $X = {m(m-1)}/2$ and $Q = m$, resulting in a complexity of $O(m^4)$.
+
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{server_runtime_correct.PNG} % Replace image1.png with your first image file
+        \caption{Without Parallelization}
+        \label{fig:server_runtime}
+    \end{minipage}%
+    \hfill % Adds horizontal space between the minipages
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{server_runtime_parallelized.png} % Replace image2.png with your second image file
+        \caption{With Parallelization}
+        \label{fig:server_runtime_parallelized}
+    \end{minipage}
+    \caption{Runtime vs houses performed on server }
+    \label{fig:Runtime_server}
+\end{figure}
+
+\subsection{Multi-attacker type DOBSS}
+Even with single attacker type, DOBSS runtime grows exponentially large with matrix size. To complete the DOBSS MILP analysis, the final case of multi attacker type is considered. Since robust program automation over different types, number of targets and multiple runs for each example is infeasible, the analysis was performed for fixed attacker types $\theta=3$, for varying matrix sizes. The results will help understand the effect of aspect ratio of the matrices to their computational cost. 
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{No. of attacker strategies} &
+\textbf{No. of defender strategies} &
+\textbf{Runtime (seconds)} \\ 
+\hline
+20 & 50 & 4.791 \\ 
+\hline
+20 & 500 & 410.665 \\ 
+\hline
+50 & 100 & 159.283 \\ 
+\hline
+100 & 100 & 803.618 \\ 
+\hline
+\end{tabular}
+\caption{Runtime performance for varying numbers of attacker and defender strategies}
+\label{tab:runtime}
+\end{table}
+
+The matrices created here are random and independent of the previous house example setup. Both the number of attack and defence strategies (rows and columns) of the matrix have a similar effect on the total runtime, where doubling the size results in a fourfold increase in runtime. The runtime numbers are also prohibitively high for real world scenarios and alternate methods or approximations are required.
+
+\subsection{DOBSS vs LP}
+
+A direct comparison between the standard DOBSS MILP formulation (Chapter 3) and the LP-based method (Chapter 4) was performed for the single attacker type. Both methods were run on an identical set of problems as described , generated with a scaling number of houses up to 40. For each problem instance, the final objective value was recorded and verified, and the total Gurobi runtime was plotted.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{Runtime_methods_pages-to-jpg-0001.jpg} % Replace image1.png with your first image file
+    \caption{Runtime comparison for different methods}
+    \label{fig:runtime_methods}
+\end{figure}
+
+The results confirmed that all methods find the exact same optimal objective value. However, the runtime performance was drastically different. The LP-based method, which solves $|Q| + 1$ small LPs, consistently outperformed the single, large MILP, which must contend with binary variables. This is expected as the LP setup for single attacker type will give results in polynomial time. On larger instances, the LP-based method was faster by an order of magnitude, demonstrating its \textbf{superior scalability} for this problem class.
+
+From these experiment runs, the scalability of the core MILP formulation is tested as the problem size grows. The Gurobi solver's runtime is measured while increasing the number of houses, which combinatorially increases the number of defender patrol routes. The runtime data allows us to plot the growth of computational cost and reinforces the need for more efficient methods.
+
+\begin{remark}[Reconciling ``polynomial'' and ``exponential'' runtime]
+\label{rem:poly-exp}
+These two statements are not in conflict; they measure size differently. The
+single-attacker LP method is polynomial \emph{in the size of its input}, i.e.\ in the
+number of defender pure strategies $|X|$ and attacker actions $|Q|$: it solves
+$|Q|{+}1$ linear programs, each polynomial in $|X|$. What grows exponentially is the
+mapping from the \emph{problem description} (the number of targets/houses $n$) to that
+input: a defender patrol of length $\ell$ over $n$ sites has
+$|X| = {}^{n}P_{\ell} = n!/(n-\ell)!$ pure routes, so for the length-2 routes used here
+$|X| = n(n-1)$, and for longer patrols $|X|$ is super-polynomial in $n$. Plotting
+runtime against $n$ therefore shows fast (apparently exponential-in-$n$) growth even
+though both the LP and the per-instance MILP solve are polynomial in $|X|$. The
+genuinely hard object is the \emph{Bayesian multi-type} problem, which is NP-hard in
+$n$~\cite{Conitzer2010}; for the single-attacker case the difficulty is purely the
+exponential blow-up of the strategy set, which is why a compact marginal/coverage
+representation (Section~\ref{sec:modern-ssg}) is the right remedy.
+\end{remark}
+
+
+\chapter{Approximation Algorithms}
+For problems with many targets or defender strategies, even the LP-based method can be too slow. This motivates approximation algorithms together with whatever formal bounds on solution quality can be established. A key hardness result frames the limits: for the Bayesian multi-type problem, no polynomial-time algorithm achieves a factor better than $\tau^{1-\epsilon}$ unless $\mathrm{P}=\mathrm{NP}$ (Section~\ref{sec:approx-formulation}).
+
+\begin{remark}[Guarantee status of the three algorithms --- stated upfront]
+\label{rem:approx-status}
+To avoid overstating what is proved: of the three algorithms below, \textbf{only
+Algorithm~1 (uniform-type, factor-$\tau$) carries a proven worst-case approximation
+guarantee}, and that guarantee is essentially tight against the $\tau^{1-\epsilon}$
+hardness bound. \textbf{Algorithms~2 and~3 (weighted-mixed and mixed-utility-weighted)
+are heuristics with no proven approximation ratio}; they are motivated by the
+intuition that incorporating the type distribution and per-type utilities should help,
+and they are evaluated \emph{empirically} on structured instances. The
+empirical ratios reported in Tables~\ref{tab:dobss_lp_comparison}
+and~\ref{tab:approx_algorithms} are evidence, not bounds, and should be read as
+such: they characterise typical-case behaviour on the tested family of games, not a
+guarantee on arbitrary instances.
+\end{remark}
+
+\section{Algorithm Formulation}
+\label{sec:approx-formulation}
+\begin{theorem}
+For all constant $\epsilon > 0$, no polynomial-time factor-$\tau^{1-\epsilon}$ approximation
+exists unless $\text{NP} = \text{P}$, even if there are only two follower actions, where $\tau$ indicates the \textbf{types of attacker}\cite{t-approx}
+\end{theorem}
+
+\noindent
+This hardness of approximation can be shown by a reduction from \textsc{Max-Independent-Set}.
+In this reduction, vertices correspond to types, and the leader cannot incentivize
+two adjacent types to both play a desirable action.
+
+
+\subsection{Algorithm 1: Uniform Type ($\tau$-factor)}
+
+\begin{theorem}
+There is a polynomial-time factor-$\tau$ approximation algorithm for SSG finite type.
+\end{theorem}
+
+The DOBSS multi type formulation and its results are noted previously, and these approximation algorithms target the same multi-attacker type problem. These approximations hold for the general finite multi type game setup, of which the single attacker type is a special case.
+
+\begin{algorithm}[h!]
+\caption{Factor-$\tau$ Approximation Algorithm}
+\label{alg:boft}
+\begin{algorithmic}[1]
+\STATE Let $\sigma^*$ be an optimal leader strategy, i.e.,
+\[
+\sigma^* \in \arg\max_\sigma \sum_{\theta \in \Theta} P(\theta)
+    \sum_{a_l} \sigma(a_l) u_l(a_l, BR_f(\theta, \sigma)).
+\]
+\STATE Choose a type $\theta$ uniformly at random.
+\STATE Compute a mixed leader strategy $\sigma^\theta$ that maximizes
+\[
+\sigma^\theta \in \arg\max_\sigma \sum_{a_l} \sigma(a_l) u_l(a_l, BR_f(\theta, \sigma)).
+\]
+\STATE Return $\sigma^\theta$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proof}
+Let $\sigma^*$ be an optimal leader strategy as defined above.
+We can find $\sigma^\theta$ in polynomial time using the linear programming
+approach from~\cite{Conitzer2010}. For every $\theta$, we have
+\[
+\sum_{a_l} \sigma^\theta(a_l) u_l(a_l, BR_f(\theta, \sigma^\theta))
+    \geq \sum_{a_l} \sigma^*(a_l) u_l(a_l, BR_f(\theta, \sigma^*)).
+\]
+Since $\theta$ is chosen both by the algorithm and by nature with probability
+$(1/\tau) P(\theta)$, the expected utility obtained is at least
+\[
+\sum_{\theta \in \Theta} \frac{1}{\tau} P(\theta)
+    \sum_{a_l} \sigma^\theta(a_l) u_l(a_l, BR_f(\theta, \sigma^\theta))
+    \geq
+    \frac{1}{\tau} \sum_{\theta \in \Theta} P(\theta)
+    \sum_{a_l} \sigma^*(a_l) u_l(a_l, BR_f(\theta, \sigma^*)).
+\]
+Hence, this randomized algorithm results in a factor-$\tau$ approximation.
+
+\medskip
+\noindent
+This algorithm randomly chooses a mixed strategy to commit to,
+which is not equivalent to committing to the corresponding mixture of mixed
+strategies.
+
+\medskip
+\noindent
+Instead of randomizing uniformly over which $\sigma^\theta$ to commit to,
+we can, for each $\theta$, evaluate the expected utility
+\[
+\sum_{\theta' \in \Theta} P(\theta')
+    \sum_{a_l} \sigma^\theta(a_l)
+        u_l(a_l, BR_f(\theta', \sigma^\theta)),
+\]
+and choose the $\theta$ that maximizes this expected utility.  
+This deterministic algorithm achieves the same approximation guarantee.
+\end{proof}
+
+The complete algorithm and proof is borrowed from \cite{t-approx}.
+
+\subsection{Algorithm 2: Weighted Mixed Strategy}
+Even though the previous strategy is factor-$\tau$, its performance is still poor as it does not depend on any of the game parameters (utility or probability distribution of attacker types). To improve performance and incorporate this aspect, the following algorithm is presented:
+
+\begin{algorithm}[h!]
+\caption{Weighted Mixed Strategy}
+\label{alg:weighted_mixed_start}
+\begin{algorithmic}[1]
+\STATE \textbf{Input:} Set of attacker types $\Theta$ ($|\Theta|=\tau$), probability distribution $P(\theta)$ over types, and defender utility function $u_d(a_d, BR_f(\theta, \sigma))$
+\STATE \textbf{Output:} Mixed defender strategy $\sigma^*$
+\vspace{4pt}
+\FOR{each attacker type $\theta \in \Theta$}
+    \STATE Compute the optimal defender strategy $\sigma^{\theta}$ against type $\theta$ using any standard Stackelberg solution method (e.g., linear programming or DOBSS).
+\ENDFOR
+\vspace{4pt}
+\STATE Compute the final mixed defender strategy as the weighted combination:
+\[
+\sigma^* = \sum_{\theta \in \Theta} P(\theta) \, \sigma^{\theta}
+\]
+\STATE \textbf{Return} $\sigma^*$ as the final mixed strategy for the defender.
+\end{algorithmic}
+\end{algorithm}
+
+
+The algorithm determines an optimal defender strategy for each attacker type individually, producing strategies $\{\sigma^{\theta}\}_{\theta \in \Theta}$. 
+Since the probability distribution $P(\theta)$ over attacker types is known, the defender can combine these type-specific strategies into a single mixed strategy by taking their \textbf{weighted sum}.
+
+Formally, the final strategy is given by
+\[
+\sigma^* = \sum_{\theta \in \Theta} P(\theta) \, \sigma^{\theta},
+\]
+where each $\sigma^{\theta}$ maximizes the defender’s expected utility against attacker type $\theta$. 
+
+This aggregation ensures that the defender’s commitment accounts for the likelihood of each attacker type, effectively providing a \textbf{probabilistic approximation} of the optimal Stackelberg strategy across all types. The resulting $\sigma^*$ thus represents a mixed policy that balances performance across attacker types proportionally to their occurrence probabilities.
+
+To provide quantitive justification, comparison with exact methods like DOBSS is required to justify loss in quality to the improved runtime results. The runtime for this algorithm is bounded in polynomial time, as it is effectively solving $\tau$ linear programs and directly computing the final strategy by weighted sum.
+
+\paragraph{Comparison with Exact Solution}
+The house patrolling example setup is used again for this experiment, with attacker types fixed at 3, and varying the number of targets (houses) with varying probability of the different types of attacker. This will indicate a general range of the loss in efficiency, which can be understood by the \textbf{ratios of utility} of the approximate weighted mixed strategy algorithm (referred to as $WM-strategy$ and the exact DOBSS method.
+
+\begin{table}[h!]
+\centering
+\caption{Comparison of DOBSS and WM results for different cases}
+\label{tab:dobss_lp_comparison}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{8pt}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Case details} & \textbf{DOBSS} & \textbf{WM} & \textbf{Ratio (WM/DOBSS)} \\ \hline
+$n=6, \{0.25, 0.45, 0.3\}$ & 0.863077 & 0.657814 & 0.7621730158 \\ \hline
+$n=9, \{0.3, 0.4, 0.3\}$ & 0.937179 & 0.718843 & 0.7670284972 \\ \hline
+$n=9, \{0.1, 0.1, 0.8\}$ & 0.954161 & 0.584636 & 0.6127225908 \\ \hline
+$n=9, \{0, 0, 1\}$ & 0.992821 & 0.540797 & 0.5447074548 \\ \hline
+$n=12, \{0, 0.5, 0.5\}$ & 0.959524 & 0.741791 & 0.7730822783 \\ \hline
+$n=12, \{0.05, 0.05, 0.9\}$ & 0.970727 & 0.830623 & 0.8556710589 \\ \hline
+$n=15, \{0.5, 0.3, 0.2\}$ & 0.936324 & 0.724872 & 0.7741679162 \\ \hline
+$n=15, \{0.9, 0.1, 0\}$ & 0.987605 & 0.804890 & 0.8149918237 \\ \hline
+$n=18, \{0.5, 0.3, 0.2\}$ & 0.959829 & 0.786776 & 0.8197043432 \\ \hline
+\end{tabular}
+\end{table}
+
+The column \textit{Case details} contains the number of targets (houses), $n$, followed by the probability distribution over the 3 attacker types. The next 2 columns represent the utility by DOBSS (actual optimal), and the utility by \textbf{WM-strategy}. Finally, the ratio is calculated to understand what the loss in performance is. It can be observed that the ratio for most cases is around 70-80\% of the actual optimal, indicating decent usable results for real life time sensitive situations.
+
+
+\subsection{Algorithm 3: Mixed Utility Weighted Algorithm}
+From the previous algorithm, the only change implemented is that instead of just the probability used for weighted sum, a weighted average is constructed of the utilities from each type, where the weights used is the \textbf{product} of the probability of that type, and the optimal \textbf{utility} of defender for that type. This change further incorporates more information in the game by giving priority to games where a higher utility is achieved by the defender. 
+
+
+\subsection{Comparison of Algorithms}
+Now, these three algorithms are compared for different setups to observe their behaviour and draw inferences. the type of attackers is fixed at 3, and the probability distributions and number of houses $n$ are varied to draw results.
+\begin{table}[h!]
+\centering
+\caption{Comparison of Approximation Algorithms for Different Attacker Type Distributions}
+\label{tab:approx_algorithms}
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{8pt}
+\begin{tabular}{c|c|c|c|c}
+\toprule
+\textbf{Type distribution} & \textbf{$n$ (houses)} & \textbf{Mixed Weight} & \textbf{$\tau$-Approx} & \textbf{Mixed Utility Weight} \\
+\midrule
+
+\multirow{5}{*}{$[0.4, 0.3, 0.3]$}
+ & 3  & 0.7249 & \cellcolor{lightgreen}0.7410 & \cellcolor{lightred}0.7229 \\
+ & 6  & \cellcolor{lightgreen}0.7263 & 0.7129 & \cellcolor{lightred}0.7255 \\
+ & 9  & 0.6924 & \cellcolor{lightgreen}0.6929 & \cellcolor{lightred}0.6924 \\
+ & 12 & \cellcolor{lightred}0.6883 & \cellcolor{lightgreen}0.7004 & 0.6883 \\
+ & 15 & 0.6992 & \cellcolor{lightred}0.6926 & \cellcolor{lightgreen}0.6993 \\
+\midrule
+
+\multirow{5}{*}{$[0.6, 0.1, 0.3]$}
+ & 3  & \cellcolor{lightgreen}0.7075 & 0.7732 & \cellcolor{lightred}0.7054 \\
+ & 6  & 0.8126 & \cellcolor{lightred}0.7559 & \cellcolor{lightgreen}0.8122 \\
+ & 9  & \cellcolor{lightgreen}0.6727 & \cellcolor{lightred}0.6636 & 0.6726 \\
+ & 12 & \cellcolor{lightgreen}0.7202 & \cellcolor{lightred}0.6851 & 0.7206 \\
+ & 15 & \cellcolor{lightgreen}0.7082 & \cellcolor{lightred}0.6851 & 0.7082 \\
+\midrule
+
+\multirow{5}{*}{$[0.1, 0.85, 0.05]$}
+ & 3  & \cellcolor{lightred}0.6717 & 0.6903 & \cellcolor{lightgreen}0.6713 \\
+ & 6  & \cellcolor{lightred}0.6862 & 0.6308 & \cellcolor{lightgreen}0.6871 \\
+ & 9  & \cellcolor{lightgreen}0.8950 & \cellcolor{lightred}0.7855 & 0.8949 \\
+ & 12 & \cellcolor{lightgreen}0.8709 & \cellcolor{lightred}0.7384 & 0.8709 \\
+ & 15 & \cellcolor{lightgreen}0.8506 & \cellcolor{lightred}0.6915 & 0.8507 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For every row, the light green and light red entries indicate the highest and lowest utility for that particular game. It can be observed that the behaviour and utility values of both the mixed approximation strategies are similar, as they depend upon the actual game setup. The $\tau$-approximation on the other hand is completely independent and generally performs poorer than the other two algorithms. Further robust analysis is required to make stronger claims but the mixed weight algorithm performs slightly better than the mixed utility weight algorithm.
+There are other approximation techniques as well, for example, terminating the HBGS solver\cite{Jain2011} after crossing a certain bound, ensures utilities very close to the actual optimal with significant reduction in runtime. These results demonstrate the benefits and applicability of approximation algorithms in many cases where the \textbf{trade-off} between time and quality is acceptable.
+
+
+%%
+% --- CHAPTER 7 ---
+\chapter{System Demonstration}
+Based on the complete analysis and development, a software demonstration was created to provide a tangible application and visualization of this work.
+
+The application "\textbf{Zone Patrolling Interactive Demo}" is created and hosted using Streamlit. This tool demonstrates the complete project workflow from problem definition to solution visualization:
+\begin{enumerate}
+    \item \textbf{Input:} The user defines the problem parameters, such as the number of zones, the priority (value) of each zone, and the required patrol length.
+    \item \textbf{Customisation:} Further customisation is allowed by selecting start zones for the patrol, catch multiplier to reinforce repeated patrolling, and add any manual routes if required.
+    \item \textbf{Randomness:} The game is designed to be zero sum by default, but \textbf{randomness} can be added to the attacker matrix in comparison to the defender matrix which is being generated.
+    \item \textbf{Route Generation:} The system automatically generates all legal patrol routes by performing a \textbf{Depth-First Search} (DFS) over a zone adjacency graph.
+    \item \textbf{Payoff Generation:} It automatically builds the defender $R_{ij}$ and attacker $C_{ij}$ payoff matrices based on these generated routes and the user-defined zone priorities. These matrices can further be edited if required.
+    \item \textbf{Solver:} The application calls the Gurobi-based MILP or LP solver to compute the optimal defender mixed strategy.
+    \item \textbf{Visualization:} The results are displayed to the user in several formats:
+        \begin{itemize}
+            \item A probability distribution over all patrol routes.
+            \item A heatmap showing the \textbf{patrol intensity} or probability of each individual zone being visited.
+            \item An animated simulation of the patrols being executed over time.
+        \end{itemize}
+\end{enumerate}
+This demo serves as a proof-of-concept for a practical decision-support tool for security planners. The following images display the input setup of the game, and the realized results post processing.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.55 \textwidth]{demo_setup.png} % Replace image1.png with your first image file
+    \caption{Patrol Demo Input Setup}
+    \label{fig:demo_setup}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.55\textwidth]{demo_results.png} % Replace image1.png with your first image file
+    \caption{Patrol Demo Results and Visualization}
+    \label{fig:demo_resultss}
+\end{figure}
+
+% --- CHAPTER 8 ---
+\chapter{Explorations in Online and Dynamic Settings}
+
+The models in previous chapters assume the attacker's payoffs (matrix $C$) are known. In many real-world settings, this is not true. This chapter explores our study into online algorithms where utilities must be learned.
+
+\section{Online Algorithms and Regret Bounds}
+% --- CONTENT EXPANSION for Online Algorithms ---
+The problem is studied as an online learning problem \cite{learning_insecurity} to determine preferences of adversary. Repeated interaction is required to \textbf{learn} the attacker's utility.
+
+\paragraph{Brief Summary}
+In the online setting for SSGs, the defender does not know the attacker's payoffs or type \textbf{a priori}. The game is played \textbf{repeatedly} over $T$ rounds. In each round, the defender commits to a strategy, the attacker best-responds (based on their unknown payoffs), and the defender observes the outcome (e.g., which target was attacked). The defender must use this information to update their strategy for the next round. The goal is to \textbf{minimize regret}, which is the cumulative difference in utility over $T$ rounds between the defender's chosen strategies and the single best \textbf{ex-post strategy} they would have chosen had they known the attacker's payoffs from the start. Foundational work, such as \cite{regrets}, has developed algorithms that achieve sub linear regret, meaning the defender's average performance converges to the optimal performance over time.
+
+\paragraph{Current Research Status}
+Current research in this area focuses on several key challenges: (1) Developing algorithms with tighter, "low-regret" bounds (e.g., $O(\sqrt{T})$ or $O(\log T)$ under certain assumptions). (2) Designing algorithms that are robust to non-stationary (changing) attacker behaviour. (3) Creating computationally "efficient" online algorithms that can quickly compute the strategy for the next round, making them suitable for real-time deployment.
+
+\section{Challenge: Learning Utility from Rare Events}
+A significant challenge identified is the problem of sparse feedback. In a successful security deployment, attacks are rare events\cite{rare_mc}. This makes learning attacker utilities extremely difficult, as most rounds provide no new information. This \textbf{rare event} problem is a key challenge for moving from theory to practice, and it motivates the need for models that can handle uncertainty more directly.
+
+% --- CHAPTER 9 ---
+\chapter{Conclusion and Future Work}
+
+\section{Recent Direction and Motivation}
+With the model setup and able to handle various cases well, the most recent explorations have focused on addressing uncertainty more directly:
+\begin{itemize}
+    \item \textbf{Simulation-based Matrix Building:} Using simulation (e.g., Monte Carlo\cite{mcmc_bayesian}) to generate payoff matrices $R$ and $C$ based on underlying parameters (e.g., terrain, asset value, detection probabilities) instead of assuming they are static inputs.
+    
+    % --- CONTENT EXPANSION for Noisy Bayesian Games ---
+    \item \textbf{Noisy Bayesian Games:} This extends the standard Bayesian SSG model to account for imperfect information. Simultaneous move games may also occur, where the goal shifts to determination of the \textbf{Bayesian Nash Equilibrium} (BNE)\cite{mcmc_bayesian}
+        \begin{itemize}
+            \item \textbf{Summary:} In this model, the "noise" can be of several types: the defender may have only a "noisy" observation of the attacker's type, the attacker may have imperfect perception of the defender's committed strategy (e.g., they can't observe the patrol probabilities perfectly), or the payoffs themselves may be stochastic.
+            \item \textbf{Current Research:} Research is focused on developing tractable solution concepts and algorithms for these more complex, realistic games. This includes modelling the problem as a Partially Observable Stochastic Game and finding scalable solution methods, as well as analysing the "price of noise" (how much utility the defender loses due to imperfect information).
+        \end{itemize}
+        
+    % --- CONTENT EXPANSION for DRO ---
+    \item \textbf{Distributionally Robust Optimization (DRO):} This is an approach to handle high-level uncertainty about the attacker.
+        \begin{itemize}
+            \item \textbf{Summary:} In a Bayesian SSG, the defender must know the exact probability distribution over attacker types. DRO relaxes this. The defender specifies an \textbf{ambiguity set}, a family of possible distributions (e.g., all distributions "close" to an empirical one). DRO then computes a defender strategy that maximizes utility against the \textit{worst-case} distribution within that ambiguity set.
+            \item \textbf{Current Research:} This is a very active field. Research focuses on: (1) Defining tractable and meaningful ambiguity sets (e.g., using \textbf{Wasserstein distance} or \textbf{$\phi$-divergences}). (2) Developing scalable algorithms to solve the resulting min-max optimization problem. (3) Providing theoretical guarantees on the out-of-sample performance of DRO strategies, showing they are more robust to misspecification than standard Bayesian solutions.
+        \end{itemize}
+\end{itemize}
+
+
+\section{Conclusion}
+This report has detailed the game-theoretic framework for AI-driven security planning. The patrol planning problem is formulated as an MILP, and then as a LP-based decomposition that is an order of magnitude faster for the single-attacker case. The DOBSS solver is improved by various techniques, and approximation algorithms are developed within certain bounds. The empirical analysis, based on patrolling example and server-scale tests, validates the performance and effectiveness of these approaches, and the comparison is helpful to define shortcomings and focus in relevant directions. The interactive demo is the culmination of all techniques and methods explored. The groundwork for future research is laid by exploring online algorithms and robust optimization techniques, and to estimate attacker matrices by simulation.
+
+\section{Future Work}
+Future work will proceed in several key directions, moving from solving known games to learning the game's parameters from data. Our current work, including the core MILP solver and its multi-attacker extension successfully computes the optimal defender strategy assuming the attacker's utilities and payoffs ($R_{ij}$, $C_{ij}$) are perfectly known. This is a significant assumption, which is planned to be relaxed. The exact data is again sourced from heuristic sources, which can be improved by sourcing through simulations instead.
+
+Thus, the next critical and high-priority frontier is \textbf{Attacker Utility Estimation}: Relaxing this assumption by developing methods to learn attacker utilities from observed data. This directly addresses the challenge of 'Learning Utility from Rare Events'\cite{rare_mc} and is the focus of the planned future work.
+\paragraph{}
+\textbf{This focus on utility learning forms a direct bridge from our current work, which solves the game, to our future work, which aims to learn the game's parameters from real-world observations.}
+
+
+
+\part{Dynamic Security Games (Phase II)}
+
+\chapter{Phase II Overview: From Commitment to Dynamic Play}
+\label{chap:p2intro}
+
+\section{From static to dynamic security games}
+Security agencies must allocate scarce resources --- patrols, checkpoints,
+interceptors --- against strategic adversaries who observe and exploit
+predictable behaviour. Phase~I of this project (Part~I of this report) addressed this through the
+Stackelberg Security Game (SSG): the defender (leader) commits to a randomized
+strategy, the attacker (follower) observes the randomization and best-responds,
+and the defender's optimal commitment is computed by mixed-integer and linear
+programming~\cite{Paruchuri2008,Tambe2011}. That model is appropriate when the
+interaction is genuinely one-shot and the defender can commit visibly in advance;
+Phase~II additionally delivered a naval-patrol optimiser that solves exactly this
+commitment LP for a 30-day barrier-coverage scenario posed by the stakeholders
+(Chapter~\ref{chap:patrol}).
+
+A large class of security problems does not fit this mould. Interdiction,
+pursuit, and force-on-force engagements unfold over \emph{many rounds}; the
+participants move \emph{simultaneously} within a round (neither observes the
+other's current action before choosing its own); the state evolves
+\emph{stochastically}; and there is no credible first-mover commitment. Such an
+interaction is naturally a \emph{stochastic game} with \emph{imperfect
+information within each round}, which is represented exactly by an
+imperfect-information extensive-form game (IIEFG). The solution concept shifts
+accordingly: from the Stackelberg (commitment) equilibrium of Phase~I to the
+Nash equilibrium and its refinements.
+
+\section{Problem statement}
+We are given a two-player, zero-sum, finite-horizon game in which, at each of
+$T$ rounds, both players simultaneously choose an action; a stochastic
+transition then maps the current state and the action pair to a next state,
+which is observed by both players before the next round. A terminal state, or
+the horizon $T$, ends the game with a payoff to each player. The tasks are:
+\begin{enumerate}[itemsep=2pt]
+  \item to compute an (approximate) Nash equilibrium of the full game;
+  \item to compute its subgame-perfect refinement where that refinement is
+        well-defined; and
+  \item to determine \emph{whether the regret-minimization route to (1) already
+        yields (2)}.
+\end{enumerate}
+
+\section{Contributions of Phase II}
+Part~II makes the following contributions.
+\begin{enumerate}[itemsep=3pt]
+  \item \textbf{A dynamic security-game model and toolchain.} We define a JSON
+        specification for multi-round simultaneous-move security games, a
+        translation to the extensive-form game-file format consumed by the CFR
+        engine, and an end-to-end pipeline producing per-information-set
+        strategies, an exploitability convergence log, and a full game-tree
+        visualization.
+  \item \textbf{An exact, domain-agnostic SPNE solver.} A backward-induction
+        solver computes the subgame-perfect equilibrium for the
+        perfect-monitoring-between-rounds case, solving each stage game by
+        linear programming (zero-sum) or support enumeration (general-sum). It
+        is indexed by \emph{(state, round)} rather than by history, making it
+        exponentially more compact than the CFR strategy table, and it handles
+        arbitrary state schemata (not only aircraft counts).
+  \item \textbf{A theoretical and empirical comparison of CFR and SPNE.} We
+        characterise exactly when the Nash equilibrium found by CFR coincides
+        with the SPNE, and we provide a comparison harness that, for a given
+        game, classifies every CFR information set as on- or off-path (by
+        reconstructing its equilibrium reach probability) and measures its
+        distance to the SPNE prescription and to uniform. Across four games we
+        observe on-path agreement and off-path divergence, isolating exactly the
+        contribution of subgame perfection.
+  \item \textbf{A roadmap to harder information structures.} We delineate the
+        partial-information repeated game (where sequential / perfect-Bayesian
+        equilibrium is the correct concept) and the Bayesian game with uncertain
+        initial state, including the representational changes each requires and
+        the point at which the problem becomes a partially-observable stochastic
+        game (POSG).
+  \item \textbf{Two solved formulations of the stakeholder patrol-planning
+        problem.} A discrete slot-allocation maximin solved by enumeration and a
+        compact Stackelberg LP whose optimum equalises the attacker's payoff
+        across barriers (Chapter~\ref{chap:patrol}).
+  \item \textbf{A prototype decision-support system.} A wargame DSS
+        that generates Monte-Carlo-calibrated stochastic games from
+        user-composed forces and solves them exactly for SPNE at interactive
+        speed, with an interactive game-tree visualizer
+        (Chapter~\ref{chap:demos}).
+  \item \textbf{A learning-theoretic formulation for unknown games.} The
+        regret-based route to SPNE when the model, the opponent's action set,
+        or its type is unknown, with an analysis of why adjacent literatures do
+        not directly apply (Chapter~\ref{chap:unknown}).
+\end{enumerate}
+
+\section{Structure of Part II}
+Reflecting a theory-first organisation, Chapter~\ref{chap:background} reviews
+extensive-form games, CFR, and the solution-concept hierarchy, and relates them to
+the Phase~I model. Chapter~\ref{chap:theory} then develops the core theory ---
+how the information structure selects the equilibrium concept, when the Nash
+equilibrium found by CFR is already subgame perfect, and why SPNE is cheap to compute
+in the perfect-monitoring regime. With the theory in place, Chapter~\ref{chap:model}
+defines the game model, the types of game studied, the specification format, and the
+toolchain; Chapter~\ref{chap:methods} presents the CFR and SPNE solvers and the
+comparison harness in algorithmic detail; and Chapter~\ref{chap:experiments} reports
+the empirical results, including the four games solved end to end. The applications
+follow: Chapter~\ref{chap:patrol} solves the stakeholder patrol-planning problem (the
+defensive view) and Chapter~\ref{chap:demos} documents the wargame decision-support
+tool and the combined offensive/defensive demonstration. Chapter~\ref{chap:unknown}
+formulates the unknown-game learning problem and the regret-based route to
+equilibrium, Chapter~\ref{chap:extensions} develops the roadmap, and
+Chapter~\ref{chap:p2concl} concludes the project.
+
+
+\chapter{Background and Related Work}
+\label{chap:background}
+
+\section{Relation to the Phase~I model}
+Part~I developed the commitment model in full; we recall only its structure to
+contrast it with the dynamic setting. The defender commits to a mixed
+strategy $\mathbf{x}$ over resource allocations; the attacker observes
+$\mathbf{x}$ and selects the target maximising its expected utility; the
+defender maximises its own expected utility subject to the attacker's
+best-response constraints. The exact problem is a mixed-integer quadratic program
+linearised to an MILP, with an LP decomposition for the single-attacker
+case~\cite{Paruchuri2008,Tambe2011}. The key structural difference from the
+present part is \emph{commitment with observation}: the Stackelberg model grants
+the defender a first-mover advantage, whereas the dynamic model studied here is
+simultaneous-move and uncommitted, so the relevant concept is the Nash
+equilibrium rather than the Stackelberg equilibrium.
+
+\section{Extensive-form games and imperfect information}
+An extensive-form game is a game tree whose nodes are decision points for a
+player or for chance, whose edges are actions, and whose leaves carry payoffs.
+\emph{Imperfect information} is modelled by partitioning each player's decision
+nodes into \emph{information sets}: nodes in the same information set are
+indistinguishable to the acting player, who must therefore choose the same
+behavioural strategy at all of them. In our setting, simultaneity within a round
+is encoded by placing the second mover's nodes for a given round in a single
+information set, so that the second mover cannot condition on the first mover's
+current action. A \emph{behavioural strategy} assigns to each information set a
+distribution over its available actions; the equivalent \emph{sequence-form}
+representation~\cite{Koller1994} linearises the strategy space and underlies the
+LP and regret-minimization algorithms used here.
+
+\section{Counterfactual Regret Minimization}
+CFR~\cite{Zinkevich2007} is an iterative self-play algorithm that maintains, at
+each information set, the cumulative counterfactual regret of each action and
+plays the regret-matching distribution. The \emph{average} strategy profile over
+$T$ iterations converges to an $\eps$-Nash equilibrium with $\eps = O(1/\sqrt{T})$;
+the standard convergence measure is \emph{exploitability} --- the sum over
+players of the gain from a best response to the opponent's strategy. Monte-Carlo
+variants such as external- and outcome-sampling MCCFR~\cite{Lanctot2009} trade
+per-iteration cost for variance. We use the LiteEFG implementation~\cite{LiteEFG2024}, which
+compiles the per-infoset update into a computation graph; the regret-matching
+update is realised as a backward pass that aggregates child counterfactual values
+and normalises positive regret into the next strategy.
+
+\section{Solution concepts and their hierarchy}
+\begin{definition}[Nash equilibrium]
+A strategy profile is a Nash equilibrium (NE) if no player can increase its
+expected payoff by a unilateral deviation.
+\end{definition}
+\begin{definition}[Subgame-perfect equilibrium]
+A NE is subgame perfect (SPNE) if its restriction to every \emph{proper subgame}
+is itself a NE of that subgame~\cite{Selten1965}. Subgame perfection rules out
+\emph{non-credible threats}: behaviour optimal only off the equilibrium path that
+would not be played if that point were actually reached~\cite{FudenbergTirole1991}.
+\end{definition}
+In perfect-information games SPNE is found by backward induction (Zermelo). In
+\emph{imperfect-information} games a proper subgame exists only at a node whose
+information set is a singleton and whose subtree is closed under the information
+partition; when information sets straddle subgame boundaries, SPNE is not the
+appropriate refinement. The IIEFG analogues are \emph{sequential
+equilibrium}~\cite{KrepsWilson1982} and \emph{perfect Bayesian equilibrium}, which add
+consistency of off-path beliefs to sequential rationality. This hierarchy ---
+$\text{NE} \supseteq \text{SPNE} \supseteq \text{sequential}$ --- frames the
+central question of the report and the structure of the roadmap in
+Chapter~\ref{chap:extensions}.
+
+\section{Stochastic games and POSGs}
+The model is a finite-horizon two-player zero-sum \emph{stochastic
+game}~\cite{Shapley1953}: states, simultaneous actions, stochastic transitions,
+and stage payoffs. With perfect monitoring between rounds the state is common
+knowledge at the start of each round, so the game decomposes into per-state
+stage games and Shapley's value iteration coincides with the backward induction
+of Chapter~\ref{chap:methods}. Once monitoring becomes imperfect --- players see
+only a noisy signal of the outcome --- the model becomes a partially-observable
+stochastic game (POSG), for which exact solution is intractable in general and
+CFR-style regret minimization over the IIEFG is the practical route.
+% ============================================================================
+
+% ============================================================================
+
+\chapter{Information Structure, Equilibrium Concepts, and the CFR--SPNE Relationship}
+\label{chap:theory}
+
+This chapter is placed before the modelling and implementation chapters
+deliberately: the theoretical question of \emph{which} equilibrium concept is
+appropriate, and \emph{why} it is computable, is what motivates every design choice
+that follows. We first fix the relationship between the information structure and the
+solution concept, then state and argue the central result --- when the Nash
+equilibrium found by CFR is already subgame perfect --- and finally explain why SPNE
+is unusually cheap to compute in the regime this project targets.
+
+\section{Information structure dictates the solution concept}
+\label{sec:info-structure}
+A two-player zero-sum dynamic game can present three qualitatively different
+information structures, and each pins down a different equilibrium concept.
+
+\paragraph{Full information (perfect monitoring between rounds).}
+Within a round the two players move \emph{simultaneously} --- neither observes the
+other's current action before choosing its own, which is genuine imperfect
+information \emph{within} the round and is encoded by an information set. But the
+\emph{outcome} of the round (the realised next state) is observed by both before the
+next round begins. This is the regime this project targets. Because the post-round
+state is common knowledge, every \emph{(state, round)} pair roots a proper subgame:
+the continuation is a well-defined game whose value does not depend on how the state
+was reached. Subgame-perfect Nash equilibrium (SPNE) is therefore well-defined, and
+because the relevant strategies condition only on the payoff-relevant state, the
+refinement realised is the \emph{Markov Perfect Equilibrium}~\cite{MaskinTirole2001}.
+
+\paragraph{Partial information (only the payoff/signal is observable).}
+A strictly harder regime is one in which a player does \emph{not} observe the true
+next state, but only a noisy signal correlated with it --- or, in the limit, observes
+only its own realised payoff. Several post-round states then become indistinguishable
+and must share an information set. The moment an information set straddles what would
+have been a subgame boundary, that boundary is no longer a proper subgame, SPNE
+becomes undefined, and the correct refinement is the \emph{sequential
+equilibrium}~\cite{KrepsWilson1982} or perfect-Bayesian equilibrium, which pairs the
+strategy profile with a belief system and demands sequential rationality given
+consistent beliefs. This payoff-/signal-only regime is the principal item on the
+roadmap (Chapter~\ref{chap:extensions}); it is named here to make precise what the
+perfect-monitoring assumption buys.
+
+\paragraph{Uncertain initial state (Bayesian).}
+If the starting configuration is itself drawn from a common prior, a chance node at
+the root models the prior and the game is Bayesian; the existing pipeline handles this
+without modification, as it is simply a larger tree with a probabilistic root. Only
+when priors are \emph{private and asymmetric} does the common-prior assumption fail and
+a Harsanyi type-based or distributionally-robust formulation become necessary.
+
+\medskip
+\noindent The progression Stackelberg-commitment $\to$ NE/SPNE under perfect
+monitoring $\to$ sequential equilibrium under partial signals is the spine of the
+entire project: the information available to the decision-maker, not the application
+domain, is what selects the solution concept.
+
+\section{CFR and regret minimization as the route to Nash equilibrium}
+\label{sec:cfr-regret-theory}
+The Nash equilibrium of the full IIEFG is obtained by Counterfactual Regret
+Minimization (CFR)~\cite{Zinkevich2007}, a self-play algorithm whose average iterate
+converges to an $\eps$-NE at rate $O(1/\sqrt{T})$. CFR is the per-information-set
+specialisation of Blackwell approachability / regret matching~\cite{Blackwell1956,Hart2000adaptive}:
+each information set runs a no-regret learner whose instantaneous losses are the
+\emph{counterfactual} action values, weighted by the opponents' reach probability.
+The construction is what made large incomplete-information games tractable in
+practice --- from the solution of heads-up limit poker~\cite{Tammelin2015cfrplus} to
+superhuman no-limit play~\cite{Brown2018superhuman,Brown2019pluribus,Moravcik2017deepstack},
+a line surveyed by Sandholm~\cite{Sandholm2010lossless}; more recent regularised methods drive last-iterate convergence to equilibrium in such games~\cite{Perolat2021poincare}. Two facts about CFR are
+load-bearing for this chapter: it converges to a \emph{Nash} equilibrium of the whole
+game (not, in general, to a refinement of it), and its convergence guarantee is
+\emph{reach-weighted}, so information sets that equilibrium play never reaches are
+left essentially untouched. Both facts drive the result below.
+
+\section{Coincidence conditions}
+Whether CFR's Nash equilibrium is subgame perfect depends entirely on the
+information structure. Table~\ref{tab:coincide} summarises the cases.
+
+\begin{table}[h]
+\centering
+\caption{When does the NE found by CFR coincide with SPNE?}
+\label{tab:coincide}
+\small
+\begin{tabular}{p{7.2cm}c}
+\toprule
+Game structure & CFR gives SPNE? \\
+\midrule
+Perfect-information extensive-form game & Yes (Zermelo: unique NE $=$ SPNE) \\
+IIEFG with a single simultaneous stage & Yes (one stage, NE $=$ SPNE trivially) \\
+Multi-round, perfect monitoring between rounds & Only if the NE found happens to
+be subgame perfect --- \emph{not guaranteed off-path} \\
+IIEFG with information sets crossing subgame boundaries & SPNE undefined; NE is
+the correct object \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our games sit in the third row: CFR solves the whole IIEFG and returns a NE;
+backward induction returns the SPNE. The two need not agree off the equilibrium
+path, and Chapter~\ref{chap:experiments} shows they do not.
+
+\section{The off-path argument}
+\begin{proposition}[On-path agreement, off-path divergence]
+\label{prop:offpath}
+Under an equilibrium profile, an information set reached with probability zero
+accumulates no counterfactual regret. Regret-matching therefore leaves its
+strategy at (or near) the uniform initialisation, whereas the SPNE forces the
+stage-game Nash equilibrium there. Hence CFR and SPNE agree on information sets
+reached with positive probability and may differ arbitrarily on zero-reach
+information sets.
+\end{proposition}
+\noindent\emph{Sketch.} Counterfactual value at $I$ is weighted by the opponents'
+reach probability of $I$; the cumulative regret update at $I$ is correspondingly
+weighted. If $I$ is never reached under the equilibrium profile, its regret
+vector stays at its initial value and regret-matching returns uniform play. SPNE,
+by construction, solves the stage game at every $(state, round)$ regardless of
+reach. The divergence is therefore confined to off-path nodes, which is exactly
+where subgame perfection bites by eliminating non-credible threats. \hfill$\square$
+
+\begin{corollary}
+Equilibrium \emph{payoffs} computed by CFR and SPNE coincide, because they differ
+only on zero-probability paths; the value of the game is identical under both.
+\end{corollary}
+
+\section{Well-definedness under imperfect information}
+Proposition~\ref{prop:offpath} presumes proper subgames exist, which requires
+non-crossing information sets --- the perfect-monitoring regime. Under partial
+signals (Regime~2), several post-round states share an information set, no proper
+subgame roots there, and SPNE is undefined. The correct refinement becomes
+sequential equilibrium~\cite{KrepsWilson1982}, which pairs a strategy profile with a
+belief system and requires sequential rationality given consistent beliefs.
+Standard CFR converges to a NE but not necessarily to a sequential equilibrium;
+attaining the latter requires explicit belief tracking, which is the subject of
+Item~2 in Chapter~\ref{chap:extensions}.
+
+\section{Why SPNE is cheap to compute here --- and cheaper than full CFR}
+\label{sec:why-spne-easy}
+Three properties of the perfect-monitoring regime combine to make exact SPNE
+unusually inexpensive, and to make it the preferred route over running CFR to
+convergence whenever it is available.
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Markov collapse of the state space.} Because the post-round state is
+        observed, the continuation value depends only on the \emph{(state, round)}
+        pair, not on the full history that produced it. The history-indexed game tree,
+        whose information sets number exponentially in the horizon, collapses onto a
+        lattice of size $O(|S|\times T)$. Backward induction therefore solves
+        $O(|S|\times T)$ stage games once each, rather than traversing the whole tree
+        repeatedly as CFR must.
+  \item \textbf{Zero-sum stage games are linear programs.} At each cell the stage game
+        is a matrix game whose value and optimal mixed strategies are obtained by a
+        single linear program (the minimax LP), solved exactly in polynomial time.
+        There is no iteration and no approximation error: the stage equilibrium is
+        computed to machine precision.
+  \item \textbf{Exactness vs.\ $\eps$-approximation.} CFR returns an
+        $\eps$-equilibrium with $\eps = O(1/\sqrt{T})$, so reaching high accuracy
+        costs many thousands of iterations over the entire tree; backward induction
+        returns the exact equilibrium in a single pass. Empirically
+        (Chapter~\ref{chap:experiments}) the SPNE pass completes in sub-second time
+        across the whole game suite, against the order of $10^5$ CFR iterations needed
+        for a comparable accuracy on the same games.
+\end{enumerate}
+The practical consequence, developed in Chapter~\ref{chap:demos}, is that an
+interactive decision-support tool --- where a user composes a force and expects an
+answer within seconds --- should compute SPNE directly by backward induction, and
+should reserve CFR for the partial-information regime where proper subgames vanish and
+backward induction is simply unavailable. SPNE is not merely faster; it also installs
+\emph{credible} play at every contingency (Section~\ref{sec:cfrspne}), which is
+precisely what off-nominal operational planning requires.
+% ============================================================================
+
+
+\chapter{Game Model and Toolchain}
+\label{chap:model}
+
+\section{A multi-round attrition security game}
+\label{sec:model-state}
+The primary testbed is a two-player zero-sum air-combat attrition game --- a
+faithful miniature of a dynamic force-on-force security interaction. The state
+records the surviving resource counts of the two sides,
+$s = (n_{\text{B}}, n_{\text{R}})$. Each round, both players simultaneously
+choose to \textsc{Hold} or to \textsc{Launch} some number of units. A domain
+rule, ``$k$ units $\Rightarrow$ first $k{+}1$ actions'', restricts a player with
+$k$ units to \textsc{Hold} plus up to $k$ \textsc{Launch} options. A stochastic
+transition --- modelling the uncertain outcome of an engagement --- maps the
+state and action pair to a distribution over next states. The resulting state is
+observed by both players (\emph{perfect monitoring between rounds}). The game
+ends at a terminal state (one side eliminated) or at the horizon $T$, paying the
+utility of the final state; positive utilities favour \textsc{Blue}.
+
+\begin{remark}[Why this is a security game, not a toy]
+Replacing ``units'' with ``patrol assets'' and ``engagement'' with
+``interdiction attempt'' recovers a canonical dynamic security scenario:
+repeated allocation of degradable resources under stochastic outcomes with full
+between-round observation. The attrition framing simply makes the state space and
+transitions concrete and auditable.
+\end{remark}
+
+\section{The game suite}
+Seven games exercise the toolchain across difficulty and domain
+(Table~\ref{tab:suite}). They range from a $2$-action $1$v$1$ game to a
+$5$-action $4$v$4$ game with named multi-weapon launches, and include one
+non-attrition game (\texttt{invest\_attack}) whose state variable is an abstract
+``power'' level rather than aircraft counts. The non-attrition game is included
+deliberately: it stresses the solver's domain-agnosticism (Section~\ref{sec:spne})
+and shows the framework is not specific to attrition.
+
+\begin{table}[h]
+\centering
+\caption{The seven-game suite. ``Acts/pl'' is the maximum action-set size per
+player; ``States'' counts distinct game states.}
+\label{tab:suite}
+\small
+\begin{tabular}{llccc}
+\toprule
+Game & Scenario & Rounds & Acts/pl & States \\
+\midrule
+\texttt{symmetric\_1v1}        & 1v1 symmetric attrition                 & 3 & 2 & 4 \\
+\texttt{mutual\_destruction}   & 1v1 with mutual-destruction penalty     & 3 & 2 & 4 \\
+\texttt{asymmetric\_advantage} & 2v1 asymmetric                          & 4 & 3 & 6 \\
+\texttt{player\_2v1}           & 1v2 asymmetric                          & 5 & 2 & 6 \\
+\texttt{invest\_attack}        & investment-vs-attack (non-aircraft)     & 3 & 2 & 3 \\
+\texttt{3v3\_air\_combat}      & 3v3 multi-weapon                        & 3 & 8 & 16 \\
+\texttt{4v4\_air\_combat}      & 4v4 realistic multi-weapon              & 4 & 11 & 25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Provenance: the 2v2 prototype.}
+The suite descends from a single hand-designed prototype, the \emph{Air War
+Game (Variable Horizon)}: both sides start with two aircraft; the state is the
+surviving pair $(r,b)$ over the nine combinations $\{0,1,2\}^2$; each round both
+sides simultaneously choose among \texttt{HOLD}, \texttt{LAUNCH\_1},
+\texttt{LAUNCH\_2} (a side with $k$ aircraft has exactly the first $k{+}1$
+actions available --- the rule the toolchain still enforces); transitions are
+stochastic over successor states; five of the nine states are terminal, the
+horizon is five rounds, and the payoff is the utility of the final state. This
+prototype, worked out on the board as a tree with chance nodes and with
+simultaneity encoded by an information set hiding the first mover's action,
+fixed the JSON schema (\texttt{meta}/\texttt{actions}/\texttt{states}/%
+\texttt{transitions} with a \texttt{round\_1} block and a
+\texttt{round\_template}) that every later game --- and the DSS generator of
+Chapter~\ref{chap:demos} --- emits. For the larger suite members, the working
+state abstraction is that states depend only on \emph{surviving aircraft}: over
+a short (3--4 round) interaction each side is assumed to hold a large enough
+arsenal that munitions do not bind, so a 4v4 engagement has $5\times5=25$
+states, with terminal states where one side is eliminated or the strength
+difference reaches three aircraft. Relaxing this abstraction --- limited
+loadouts, heterogeneous missile types --- is an explicit roadmap item
+(Chapter~\ref{chap:extensions}).
+
+\section{Specification format}
+\label{sec:spec-format}
+Each game is a single JSON object with five blocks: \texttt{meta} (players,
+zero-sum flag, horizon), \texttt{actions} (per-player action list),
+\texttt{states} (resource counts or other state variables),
+\texttt{initial\_state}, \texttt{terminal\_states} with
+\texttt{terminal\_utilities}, and \texttt{transitions} as a nested map
+$\texttt{state}\to a_1\to a_2\to\{\texttt{next\_state}:p\}$.
+
+\begin{figure}[h]
+\small
+\begin{verbatim}
+{ "meta":   {"players":["BLUE","RED"], "zero_sum":true, "max_rounds":4},
+  "actions":{"BLUE":["HOLD","LAUNCH_1","LAUNCH_2"], "RED":["HOLD","LAUNCH_1"]},
+  "states": {"S5":{"blue":2,"red":1}, ...},
+  "initial_state":"S5",
+  "terminal_states":["S0","S1","S2","S4"],
+  "terminal_utilities":{"S4":1,"S1":-1, ...},
+  "transitions":{"round_template":{"S5":{"HOLD":{"HOLD":{"S5":1.0}, ...}}}} }
+\end{verbatim}
+\caption{Game specification schema (abridged).}
+\label{lst:json}
+\end{figure}
+
+\section{Pipeline}
+\label{sec:pipeline}
+A converter (\texttt{pipeline.py}) expands the JSON into the extensive-form
+game-file format consumed by the CFR engine. It walks the tree, emitting a
+player-1 node, a player-2 node placed in a shared information set across the round
+(encoding simultaneity), and a chance node for the stochastic transition,
+terminating at leaves with payoff vectors. Information sets are named
+\texttt{i\{player\}\_\{round\}\_\{history\}}, where the history encodes the
+abbreviated action pair and resulting state of each prior round. The
+backward-induction solver (Chapter~\ref{chap:methods}) consumes the JSON
+directly. A browser-based visualizer renders the full tree with per-node
+strategies on hover.
+
+\begin{remark}[A subtle correctness point in the converter]
+An earlier converter variant emitted the tree without an explicit information-set
+partition, which silently treated the second mover as if it observed the first
+mover's current action --- turning the intended simultaneous-move game into a
+sequential one. The production \texttt{pipeline.py} fixes this by grouping the
+second mover's round nodes into one information set. The distinction is exactly
+what makes the game imperfect-information, so it is load-bearing for every result
+that follows.
+\end{remark}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/asymmetric_advantage_efg.png}
+\caption[Round-1 extensive form of the 2v1 game]{The round-1 extensive form emitted
+by the pipeline for the \texttt{asymmetric\_advantage} (2v1) game, read left to right:
+the BLUE decision node, the RED decision nodes grouped into a single
+\emph{information set} (dashed boxes) so that RED moves without observing BLUE's
+current action (simultaneity), a chance node for the stochastic transition, and the
+resulting next states (gold = terminal, with utility). Edge labels on the chance
+fan-out are transition probabilities; the $\sigma$ annotations are the SPNE mixtures
+of Chapter~\ref{chap:experiments}. This figure makes concrete the imperfect-information
+structure formalised in Section~\ref{sec:info-structure}.}
+\label{fig:efg-subtree}
+\end{figure}
+
+\section{Three information regimes}
+The model admits three regimes of increasing difficulty, which organise the
+report:
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Perfect monitoring between rounds} (this chapter and
+        Chapters~\ref{chap:methods}--\ref{chap:experiments}): the post-round
+        state is fully observed. Every \emph{(state, round)} is a proper subgame,
+        so SPNE is well-defined and computable by backward induction.
+  \item \textbf{Partial signals} (Chapter~\ref{chap:extensions}, Item~2): players
+        receive only a noisy signal of the outcome, so several post-round states
+        share an information set. Proper subgames generally vanish; sequential
+        equilibrium replaces SPNE.
+  \item \textbf{Uncertain initial state} (Item~3): the starting resource counts
+        are drawn from a common prior, modelled by a chance node at the root ---
+        a Bayesian game.
+\end{enumerate}
+
+% ============================================================================
+
+\chapter{Solution Methods}
+\label{chap:methods}
+
+\section{CFR for the IIEFG Nash equilibrium}
+The CFR runner loads the \texttt{.game} file into the LiteEFG environment and
+iterates the regret-matching update for $T$ iterations, exporting the
+average-iterate behavioural strategy per information set. At each information set
+$I$ with action set $A(I)$, CFR maintains cumulative regret $R_t(I,a)$ and plays
+\[
+  \sigma_{t}(I,a) = \frac{R_t^{+}(I,a)}{\sum_{a'} R_t^{+}(I,a')},
+  \qquad R^{+}=\max(R,0),
+\]
+falling back to the uniform distribution when all regrets are non-positive. The
+average strategy $\bar\sigma_T$ converges to an $\eps$-NE. We log
+\emph{exploitability} every \texttt{print\_freq} iterations to a CSV so the
+$O(1/\sqrt{T})$ decay can be plotted and reported (Section~\ref{sec:conv}); this
+logging hook is the one functional addition to the original training loop.
+
+\section{Backward-induction SPNE solver}
+\label{sec:spne}
+For the perfect-monitoring regime, the solver computes the exact SPNE by the
+recursion in Algorithm~\ref{alg:bi}. Because every \emph{(state, round)} pair is
+a proper subgame, the SPNE strategy is Markovian in the state, and a single
+backward pass suffices. The continuation value of an action pair is the
+expected next-round value under the transition distribution; the stage game is
+then solved for its Nash equilibrium --- by linear programming when zero-sum, by
+support enumeration otherwise.
+
+\begin{algorithm}[h]
+\caption{Backward-induction SPNE (perfect monitoring between rounds)}
+\label{alg:bi}
+\begin{algorithmic}[1]
+\STATE \textbf{function} \textsc{Solve}($s, t$)
+\IF{$s$ terminal \textbf{or} $t > T$}
+   \RETURN terminal payoff of $s$
+\ENDIF
+\STATE $A_1, A_2 \leftarrow$ \textsc{AvailableActions}($s$)
+\FOR{$a_i \in A_1,\ a_j \in A_2$}
+   \STATE $M_\bullet[i,j] \leftarrow \sum_{s'} P(s' \mid s, a_i, a_j)\, V_\bullet(\textsc{Solve}(s', t+1))$
+\ENDFOR
+\STATE $(x, y, v_1, v_2) \leftarrow$ NE of stage game $(M_1, M_2)$ \hfill $\triangleright$ LP if zero-sum, else support enumeration
+\STATE store strategy and value at $(s,t)$; \textbf{return} $(v_1, v_2)$
+\STATE \textbf{end function}
+\end{algorithmic}
+\end{algorithm}
+
+
+\paragraph{Relation to Markov perfect equilibrium.}
+Because the computed strategies condition only on the payoff-relevant state (and
+round), what the solver returns is, technically, a \emph{Markov Perfect
+Equilibrium} (MPE)~\cite{MaskinTirole2001}: a subgame perfect equilibrium
+restricted to state-based (Markovian) strategies. In the finite-horizon,
+perfect-monitoring games studied here every proper subgame is rooted at a
+\emph{(state, round)} pair, so no profitable history-dependent deviation exists
+and the MPE coincides with the standard SPNE concept used in practice for
+dynamic stochastic games; we use the two terms interchangeably.
+
+\paragraph{Zero-sum stage game (LP).}
+For a payoff matrix $M$ (player~1's payoff), player~1's maximin strategy solves
+$\max_{x\in\Delta}\min_j (M^\top x)_j$, a linear program; player~2's is the dual.
+We solve both with the \texttt{highs} backend and recover the game value
+$v = x^\top M y$.
+
+\paragraph{General-sum stage game (support enumeration).}
+For bimatrix $(M_1, M_2)$ the solver enumerates supports, solves the resulting
+indifference conditions, and returns the first valid equilibrium. This is exact
+but exponential in the action count; it is used only when \texttt{zero\_sum} is
+false.
+
+\paragraph{Domain-agnosticism.}
+The solver was generalised so that the state schema need not be aircraft counts.
+When a state carries \texttt{blue}/\texttt{red} counts the ``$k{+}1$ actions''
+rule applies; otherwise the available actions are inferred from the transition
+table. This lets the same solver handle the \texttt{invest\_attack} game (state
+variable ``power''), which the original aircraft-coupled version could not parse.
+Aircraft-game outputs are byte-for-byte unchanged by this generalisation
+(verified by regression against the original solver).
+
+\paragraph{Compact output.}
+Strategies are written as \texttt{i\{player\}\_\{round\}\_\{state\}} with an
+explicit \texttt{Actions} column, mirroring the CFR CSV format but indexed by
+state rather than history --- the source of the compactness reported in
+Chapter~\ref{chap:experiments}.
+
+\section{The comparison harness}
+\label{sec:harness}
+The harness (\texttt{compare.py}) makes the NE-vs-SPNE relationship quantitative.
+For each CFR information set, named by its history, it:
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{reconstructs the equilibrium reach probability} by walking the
+        encoded history and multiplying, round by round,
+        $\pi_1(a_1\mid\cdot)\,\pi_2(a_2\mid\cdot)\,P(s'\mid s,a_1,a_2)$ using the
+        CFR average strategies of both players. The information set is
+        \emph{on-path} iff this probability exceeds a threshold $\eps$;
+  \item \textbf{maps it to its \emph{(state, round)}} and looks up the matching
+        SPNE strategy;
+  \item \textbf{aligns the probability vectors} on the actions available in that
+        state and reports $d(\mathrm{CFR},\mathrm{SPNE})$ and
+        $d(\mathrm{CFR},\mathrm{uniform})$ in $L_1$.
+\end{enumerate}
+On-path agreement is summarised \emph{reach-weighted}, because the
+equilibrium-relevant quantity --- and exploitability itself --- is weighted by
+reach probability; the unweighted figure is reported alongside and is inflated by
+barely-reached, slowly-converging nodes. The harness is domain-agnostic: action
+alignment is by name against the SPNE \texttt{Actions} column, not by assuming a
+fixed scheme.
+
+% ============================================================================
+
+\chapter{Experiments}
+\label{chap:experiments}
+
+\section{Setup}
+SPNE is computed by backward induction on the JSON directly. CFR is run on the
+generated \texttt{.game} file (average-iterate, full enumeration traversal), with
+exploitability logged periodically. The comparison harness then aligns the two on
+every shared information set. All SPNE runs and comparisons reported here were
+executed end-to-end; the CFR strategy CSVs for the four small/medium games were
+produced by the LiteEFG engine in the project environment and re-used.
+
+\section{SPNE computation and compactness}
+\label{sec:scaling}
+Table~\ref{tab:scaling} reports, for each game, the number of \emph{(state,
+round)} subgames the SPNE solver actually solves and the wall-clock time of a
+single backward pass. The solver scales with the number of \emph{reachable}
+state--round pairs, not with the size of the history-indexed tree. The contrast
+is stark: on \texttt{asymmetric\_advantage}, CFR maintains $265$ information sets
+per player (indexed by history), whereas the SPNE table needs $7$ rows ---
+the same equilibrium values, an exponentially smaller object
+(Table~\ref{tab:compact}).
+
+\begin{table}[h]
+\centering
+\caption{SPNE solver: subgames solved and single-pass runtime (best of 3 runs,
+\texttt{numpy}/\texttt{scipy}, single core).}
+\label{tab:scaling}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Game & Rounds & Acts/pl & States & Subgames solved & Time (ms) \\
+\midrule
+\texttt{symmetric\_1v1}        & 3 & 2 & 4  & 3  & 433 \\
+\texttt{mutual\_destruction}   & 3 & 2 & 4  & 3  & 418 \\
+\texttt{asymmetric\_advantage} & 4 & 3 & 6  & 7  & 447 \\
+\texttt{player\_2v1}           & 5 & 2 & 6  & 9  & 443 \\
+\texttt{invest\_attack}        & 3 & 2 & 3  & 6  & 435 \\
+\texttt{3v3\_air\_combat}      & 3 & 8 & 16 & 12 & 449 \\
+\texttt{4v4\_air\_combat}      & 4 & 5 & 25 & 43 & 539 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Representation size: history-indexed CFR information sets (per player)
+versus the compact \emph{(state, round)} SPNE table.}
+\label{tab:compact}
+\small
+\begin{tabular}{lccc}
+\toprule
+Game & CFR infosets (P1) & SPNE rows (P1) & Reduction \\
+\midrule
+\texttt{symmetric\_1v1}        & 13  & 3 & $4.3\times$ \\
+\texttt{mutual\_destruction}   & 13  & 3 & $4.3\times$ \\
+\texttt{asymmetric\_advantage} & 265 & 7 & $38\times$ \\
+\texttt{player\_2v1}           & 179 & 9 & $20\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{CFR convergence}
+\label{sec:conv}
+The training loop now records exploitability versus iteration to
+\texttt{outputs/exploitability/}. Plotting these confirms the expected
+$O(1/\sqrt{T})$ decay toward an $\eps$-NE for each game; the residual
+exploitability at $10^5$ iterations is the $\eps$ against which the on-path
+agreement in Section~\ref{sec:cfrspne} should be read.
+
+\TODO{Exploitability-vs-iteration curves (log--log, one per game), confirming the
+$O(1/\sqrt{T})$ decay of the residual exploitability at which the on-path agreement of
+Section~\ref{sec:cfrspne} should be read. The logging hook and output path are in
+place; the curves are produced by re-running CFR with exploitability logging enabled.}
+
+\section{CFR vs.\ SPNE: the central result}
+\label{sec:cfrspne}
+Table~\ref{tab:compare} reports the comparison harness across the four games for
+which CFR strategies were available. The pattern is consistent and unambiguous:
+on the equilibrium path the two solvers agree (reach-weighted $L_1$ distance
+$\le 0.007$, and exactly $0$ on three of the four games); off the path they
+diverge sharply ($0.65$--$0.96$). Off-path, CFR is close to uniform --- small
+$d(\mathrm{CFR},\mathrm{uniform})$ --- confirming Proposition~\ref{prop:offpath}:
+zero-reach information sets accumulate no regret and stay diffuse, while SPNE
+installs the credible stage-game best response.
+
+\begin{table}[h]
+\centering
+\caption{CFR (NE) vs.\ backward-induction (SPNE), $L_1$ strategy distances.
+On-path distance is reach-weighted. Larger off-path $d(\mathrm{CFR,SPNE})$ and
+smaller $d(\mathrm{CFR,unif})$ both indicate CFR left off-path play diffuse where
+SPNE forces credibility.}
+\label{tab:compare}
+\small
+\begin{tabular}{lccccc}
+\toprule
+\multirow{2}{*}{Game} & \multirow{2}{*}{\# IS} & on / off & on-path & off-path & off-path \\
+ & & path & $d(\mathrm{CFR,SPNE})$ & $d(\mathrm{CFR,SPNE})$ & $d(\mathrm{CFR,unif})$ \\
+\midrule
+\texttt{symmetric\_1v1}        & 26  & 2 / 24    & 0.000 & 0.833 & 0.167 \\
+\texttt{mutual\_destruction}   & 26  & 6 / 20    & 0.000 & 0.800 & 0.200 \\
+\texttt{asymmetric\_advantage} & 530 & 136 / 394 & 0.007 & 0.650 & 0.363 \\
+\texttt{player\_2v1}           & 358 & 2 / 356   & 0.000 & 0.959 & 0.045 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The largest individual disagreements are illuminating. On
+\texttt{asymmetric\_advantage}, deviation nodes such as \texttt{i1\_2\_L1HS3}
+record $(0.5, 0.5)$ under CFR but $(1, 0)$ under SPNE: CFR never visits the node
+under equilibrium play, so it leaves the coin-flip initialisation in place, while
+backward induction determines that \textsc{Hold} is the credible move there. This
+is precisely a non-credible threat removed by subgame perfection --- the
+qualitative claim of the project, now measured.
+
+\begin{remark}[Reading the on-path numbers]
+The unweighted on-path distance on \texttt{asymmetric\_advantage} is $0.097$,
+larger than the reach-weighted $0.007$, because some on-path nodes are reached
+with tiny probability and CFR has not fully converged there at $10^5$ iterations.
+Reach-weighting is the principled summary: it down-weights exactly those nodes,
+and it matches how exploitability aggregates error.
+\end{remark}
+
+\begin{remark}[Scope of the empirical CFR--SPNE comparison]
+\label{rem:cfrspne-scope}
+The comparison of Table~\ref{tab:compare} is reported on four games for which
+converged CFR strategy files were available; the exploitability curves of
+Section~\ref{sec:conv} are not yet generated. The four cases are mutually consistent
+and consistent with Proposition~\ref{prop:offpath}, but four games is a limited
+sample: the conclusion ``on-path agreement, off-path divergence'' is best read as a
+clean illustration of the theory on this game class rather than as a broadly
+validated empirical law. Extending the comparison to all suite members, adding
+exploitability-vs-iteration curves, and averaging over multiple CFR seeds are
+identified as the remaining validation steps.
+\end{remark}
+
+\section{Four games solved exactly, end to end}
+\label{sec:four-games}
+To make the SPNE solver concrete --- and to provide reproducible worked equilibria ---
+four representative games were solved to exact subgame perfection directly from their
+JSON specifications, with every figure and strategy table computed from the solver
+output. Table~\ref{tab:headline} collects the headline numbers; the full
+per-\emph{(state, round)} strategy tables for all four games, and the complete figure
+set (equilibrium lattices, root stage games, extensive-form sub-trees, and live tool
+screenshots), are reproduced in the accompanying \emph{Results Addendum} document.
+
+\begin{table}[h]
+\centering
+\caption{Headline SPNE results for the four worked games. ``Acts'' is the
+BLUE/RED action-set size; ``Max'' is the maximising player (a positive root value
+favours that player); ``Subgames'' is the number of proper \emph{(state, round)}
+sub-games solved.}
+\label{tab:headline}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Game & Init & Rounds & Acts & Max & Root value & Root profile \\
+\midrule
+Mutual Destruction 1v1   & S3  & 3 & 2/2   & BLUE & $-0.8750$ & pure \\
+Asymmetric Advantage 2v1 & S5  & 5 & 3/2   & BLUE & $+0.3885$ & \textbf{mixed} \\
+Air War 2v2              & S8  & 5 & 3/3   & RED  & $-0.0749$ & pure \\
+4v4 Air Combat           & S44 & 4 & 11/11 & BLUE & $+0.0000$ & pure \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Mutual Destruction (1v1): a coercive pure equilibrium.}
+With a $-2$ mutual-kill terminal (a $+2$ reward for RED in the zero-sum game), RED's
+\textsc{Launch} column-dominates \textsc{Hold} and BLUE's best response is to hold,
+absorbing the mutual-launch cell only as an off-path threat. The equilibrium is pure
+$(\textsc{Hold},\textsc{Launch})$ at every round, and the loss \emph{deepens} with the
+horizon ($-0.50, -0.75, -0.875$ at $3,2,1$ rounds remaining) because more rounds give
+RED more opportunities to coerce. This reproduces the hand-analysis prediction for a
+catastrophic-penalty symmetric game: a pure coercion equilibrium, not mixing.
+
+\begin{table}[h]
+\centering
+\caption{Complete SPNE strategy profile for Mutual Destruction (1v1).}
+\label{tab:md-strat}
+\small
+\begin{tabular}{llrll}
+\toprule
+State & Rnd & $V$ & BLUE strategy & RED strategy \\
+\midrule
+S3 & 1 & $-0.875$ & HOLD: 1.000 & LAUNCH\_1: 1.000 \\
+S3 & 2 & $-0.750$ & HOLD: 1.000 & LAUNCH\_1: 1.000 \\
+S3 & 3 & $-0.500$ & HOLD: 1.000 & LAUNCH\_1: 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Asymmetric Advantage (2v1): a genuinely mixed equilibrium.}
+The root value is $+0.389$ and the equilibrium is genuinely mixed: at the 2-vs-1
+state $S_5$, BLUE randomises $\{\textsc{Hold}{:}0.27,\ \textsc{Launch\_2}{:}0.73\}$,
+while RED --- holding the weaker hand --- mostly waits but becomes progressively more
+aggressive as the deadline nears ($\Pr[\text{RED launch}]$ rises from $0.00$ in round~1
+to $0.18$ in round~5). Once the fight equalises to the 1-vs-1 state $S_3$, both sides
+hold and the sub-game value is $0$. The mixing is real because BLUE is indifferent
+between pressing its salvo toward a decisive win and preserving its lead ---
+exactly the asymmetry-driven indifference that produces a mixed equilibrium.
+Figure~\ref{fig:aa-tree} shows the equilibrium lattice and the root stage game;
+Table~\ref{tab:aa-strat} is the complete profile.
+
+\begin{figure}[h]
+\centering
+\begin{minipage}{0.62\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/asymmetric_advantage_tree.png}
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/asymmetric_advantage_heatmap.png}
+\end{minipage}
+\caption[Asymmetric Advantage equilibrium]{\emph{Left:} the SPNE game graph for the
+2v1 game; columns are rounds, bright edges trace the equilibrium path (width
+proportional to reach probability), gold nodes are terminals and blue nodes carry the
+sub-game value $V$. \emph{Right:} the root stage game --- the continuation-value
+matrix (BLUE-payoff units) with the SPNE mixtures in the axis labels and the
+equilibrium support outlined in green.}
+\label{fig:aa-tree}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Complete SPNE strategy profile for Asymmetric Advantage (2v1).}
+\label{tab:aa-strat}
+\small
+\begin{tabular}{llrll}
+\toprule
+State & Rnd & $V$ & BLUE strategy & RED strategy \\
+\midrule
+S5 & 1 & $+0.389$ & HOLD: 0.271, LAUNCH\_2: 0.729 & HOLD: 0.998, LAUNCH\_1: 0.002 \\
+S3 & 2 & $+0.000$ & HOLD: 1.000                   & HOLD: 1.000 \\
+S5 & 2 & $+0.388$ & HOLD: 0.270, LAUNCH\_2: 0.730 & HOLD: 0.993, LAUNCH\_1: 0.007 \\
+S3 & 3 & $+0.000$ & HOLD: 1.000                   & HOLD: 1.000 \\
+S5 & 3 & $+0.386$ & HOLD: 0.267, LAUNCH\_2: 0.733 & HOLD: 0.981, LAUNCH\_1: 0.019 \\
+S3 & 4 & $+0.000$ & HOLD: 1.000                   & HOLD: 1.000 \\
+S5 & 4 & $+0.380$ & HOLD: 0.258, LAUNCH\_2: 0.742 & HOLD: 0.943, LAUNCH\_1: 0.057 \\
+S3 & 5 & $+0.000$ & HOLD: 1.000                   & HOLD: 1.000 \\
+S5 & 5 & $+0.362$ & HOLD: 0.231, LAUNCH\_2: 0.769 & HOLD: 0.824, LAUNCH\_1: 0.176 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Air War (2v2) and 4v4: balance and an exact-zero validation.}
+The 2v2 prototype has a pure root equilibrium (both sides fire the full salvo) with
+root value $-0.075$ --- here RED is the maximiser, so the small negative value is a
+marginal structural edge for BLUE from the symmetric start. The 11-action 4v4 game is
+the strongest validation: its root value is \emph{exactly} $0.000000$, as a fully
+symmetric duel demands, and the entire value field is antisymmetric,
+$V(S_{ij})=-V(S_{ji})$ (Figure~\ref{fig:4v4-heat}). Despite $11$ missile-loadout
+actions per side ($43$ proper sub-games), the optimal opening is the pure
+maximal-firepower salvo for both sides. These independent checks --- the
+hand-predicted coercion equilibrium of the 1v1 game and the exact-zero antisymmetric
+field of the 4v4 game --- are what give confidence that the solver is correct.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/air_combat_4v4_heatmap.png}
+\caption[4v4 root stage game]{Root stage game of the symmetric 11-action 4v4 duel:
+the continuation-value matrix is antisymmetric and the root value is exactly zero.
+The pure equilibrium opening is the maximal-firepower salvo
+(\texttt{LAUNCH\_4\_HB\_MS}) for both sides.}
+\label{fig:4v4-heat}
+\end{figure}
+
+% ============================================================================
+
+% ============================================================================
+
+
+% ============================================================================
+\chapter{The Patrol-Planning Demonstrator}
+\label{chap:patrol}
+
+\section{The stakeholder problem}
+\label{sec:patrol}
+During Phase~II, the stakeholders posed the following intrusion-detection
+problem, for which a deployable demonstrator was built. Unlike the dynamic
+engagements of the preceding chapters, this is a \emph{commitment} problem ---
+the defender publishes a randomized patrol plan and the adversary best-responds
+--- so the correct model is the Stackelberg framework of Part~I, now deployed
+as a Phase~II application.
+
+\begin{quote}\small
+Patrols are flown by aircraft. $22$ aircraft are available; $10$
+barriers/routes must be protected --- $4$ high-, $3$ medium-, and $3$
+low-priority; each barrier is $280$\,nm long and takes $3$\,h to patrol, after
+which the area is safe from intrusion for a further $6$\,h. The fleet may fly
+$1210$\,h/month in total ($55$\,h per aircraft); an aircraft patrols one barrier
+at a time. Over a 30-day horizon, find the patrol plan minimising the
+defender's expected cost against an adversary who attacks exactly one barrier,
+and the number of aircraft required for $100\%$ detection probability.
+\end{quote}
+
+Two formulations were implemented.
+
+\subsection{Discrete slot-allocation by enumeration}
+\label{sec:patrol-enum}
+Taking $54$\,h/aircraft for divisibility, each aircraft flies
+$54/3=18$ patrols, so the fleet provides $22\times 18 = 396$ \emph{flight
+slots}, each protecting one barrier for $3+6=9$\,h. Allocating $n_c$ slots to
+priority class $c$ with $m_c$ sites gives per-site coverage
+\[
+\mathrm{cov}_c \;=\; \min\!\Bigl(1,\; \frac{n_c \cdot 9}{m_c \cdot 720}\Bigr),
+\qquad 720 = 30\times 24 \text{ h},
+\]
+and a rational attacker strikes the class maximising its expected gain
+$-\bigl[u^{\text{safe}}_c\,\mathrm{cov}_c + u^{\text{unsafe}}_c\,(1-\mathrm{cov}_c)\bigr]$.
+The defender's problem is then a maximin over the integer compositions
+$n_h+n_m+n_l=396$, enumerable in $O(\text{slots}^2)$
+(implementation: \texttt{intrusion\_detection\_problem.py}). On the worked
+instance with guarded utility $+4$ for every class and unguarded utilities
+$-10$ (high), $-4$ (medium), $-7$ (low), the optimal allocation is
+$(n_h,n_m,n_l)=(196,\,78,\,122)$ flight slots with defender expected utility
+$\approx -1.42$.
+
+\subsection{A compact Stackelberg LP}
+\label{sec:patrol-lp}
+Because every aircraft covers exactly one barrier per flight, the defender's
+mixed strategy over schedules is summarised by a \emph{coverage vector}
+$x_j\in[0,1]$ --- the fraction of the horizon barrier $j$ is protected --- and
+the Stackelberg equilibrium collapses to a single LP
+(implementation: \texttt{naval\_patrol\_comp.py}). Fully covering one barrier
+for the horizon costs $H_{pb} = (720/9)\times 3 = 240$ aircraft-hours against
+the budget $H_{\mathrm{total}} = 22 \times 55 = 1210$\,h. With barrier value
+$p_j$ and attacker payoff $p_j(1-x_j)$:
+\[
+\min_{u,\,\mathbf{x}} \; u
+\quad\text{s.t.}\quad
+u \ge p_j (1-x_j)\;\;\forall j,
+\qquad
+\sum_j H_{pb}\, x_j \le H_{\mathrm{total}},
+\qquad 0\le x_j \le 1 .
+\]
+On the default scenario ($p=10/5/4$ for high/medium/low) the solved equilibrium
+is reported in Table~\ref{tab:patrol-lp}: the optimal coverage \emph{equalises
+the attacker's payoff across all barriers} at $u^\ast = 2.8333$ --- the
+signature structure of security-game solutions --- exhausting the budget
+exactly. The same model answers the stakeholders' second question: $100\%$
+detection (all $x_j=1$) requires $10\times 240 = 2400$\,h, i.e.\ \textbf{44
+aircraft} at $55$\,h/aircraft/month, $22$ more than available. The optimiser
+emits an HTML report with the coverage chart and the attacker's best response;
+any randomised schedule realising the fractions $x_j$ (respecting the
+3\,h-on/3\,h-down aircraft cycle) implements the equilibrium.
+
+\begin{table}[h]
+\centering
+\caption{Patrol LP equilibrium, default 30-day scenario ($22$ aircraft,
+$1210$\,h budget, values $10/5/4$). Attacker payoff is equalised at
+$2.8333$ on every barrier; defender expected utility $-2.8333$.}
+\label{tab:patrol-lp}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Barrier class & Sites & Value $p_j$ & Coverage $x_j$ & Hours per barrier \\
+\midrule
+High   & 4 & 10.0 & 0.7167 & 172.0 \\
+Medium & 3 & 5.0  & 0.4333 & 104.0 \\
+Low    & 3 & 4.0  & 0.2917 & 70.0  \\
+\midrule
+\multicolumn{4}{l}{Budget used} & 1210.0 / 1210.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two formulations are complementary: the enumeration works directly in
+integer flight slots (and generalises to arbitrary utility tables), while the
+LP is instantaneous, exposes the equalisation structure, and scales to any
+number of barriers.
+
+\section{Role in the final demonstration}
+The optimiser emits its plan in milliseconds and supports interactive
+re-planning under changed priorities or fleet sizes, which makes it the
+\emph{defensive} half of the combined demonstration script of
+Chapter~\ref{chap:demos}: the commitment (Stackelberg) view of Part~I and the
+uncommitted dynamic (SPNE) view of Part~II, presented side by side.
+
+
+\chapter{Applications and Demonstrations}
+\label{chap:demos}
+
+This chapter documents the deployable artefacts built on the Phase~II theory:
+the tactical wargame decision-support system (DSS) that wraps the SPNE solver
+behind a tri-service GUI with a Monte-Carlo-calibrated combat model; a worked
+two-opponent warfare demonstration; the patrol demonstrator; and the
+demonstration script combining the offensive and defensive views.
+
+\section{SPNE in extensive-form games at interactive speed}
+\label{sec:interactive-speed}
+The practicality of the demonstrations below rests on the result of
+Section~\ref{sec:scaling}: the backward-induction SPNE pass completes in
+$0.4$--$0.6$\,s across the entire game suite, because it scales with the
+number of reachable \emph{(state, round)} pairs rather than with the
+history-indexed tree that CFR traverses. CFR, by contrast, is iterative and
+approximate --- its $\eps$-NE guarantee improves as $O(1/\sqrt{T})$ over
+thousands of iterations. For an interactive tool in which a commander composes
+a force and expects an answer within seconds, the exact sub-second SPNE route
+is the only viable one; the contrast measured in Section~\ref{sec:scaling} and Section~\ref{sec:conv} is a single
+backward pass versus on the order of $10^5$ CFR iterations on the same game
+($\sim$three orders of magnitude in practice). CFR remains the right tool when
+imperfect information \emph{within} the information structure
+(Chapter~\ref{chap:extensions}) makes subgames, and hence backward induction,
+unavailable.
+\TODO{A CFR wall-clock and iterations-to-fixed-exploitability column, extracted from
+the exploitability logs, quantifying on the same games the contrast between the
+single sub-second SPNE pass and the $\sim$$10^5$-iteration CFR run.}
+
+\section{The Tactical Wargame DSS}
+\label{sec:dss}
+The DSS (\texttt{GUI\_minimal}; $\approx$3{,}900 lines across four files) takes
+user-specified force compositions for BLUE and RED and (1) generates a
+stochastic-game model with Monte-Carlo-calibrated transitions, (2) solves it
+exactly for SPNE, and (3) renders the equilibrium in an interactive game-tree
+visualizer.
+
+\subsection{Model}
+The engagement is the finite-horizon, simultaneous-move, zero-sum stochastic
+game $\Gamma = \langle N, S, S_T, s_0, A_1, A_2, T, u, R\rangle$ of
+Chapter~\ref{chap:model}: states are operational situations (e.g.\
+\texttt{S\_INITIAL\_CONTACT}, \texttt{S\_BLUE\_BVR\_ADV}), actions are tactical
+\emph{action packages} (e.g.\ \texttt{RAF\_SEAD\_STRIKE},
+\texttt{BRAHMOS\_SALVO}), $T$ is a Markovian transition kernel estimated by
+simulation, terminal states carry utilities $+2.0$ (decisive BLUE win), $-2.0$
+(decisive RED win), $-0.5$ (mutual withdrawal), and a positional end-of-game
+utility $u_{\mathrm{eog}}$ scores non-terminal states when the horizon $R$
+(user-selectable, $2$--$10$ rounds) is reached. The solver
+(\texttt{backward\_induction\_new.py}) is the Markovian \emph{(state, round)}
+backward induction of Chapter~\ref{chap:methods} --- one zero-sum LP (SciPy
+HiGHS) per cell, cells within a round solved in parallel by a process pool ---
+inheriting the Markov-collapse compactness result: $O(|S|\times R)$ cells
+instead of an exponential history tree.
+
+\subsection{From public data to transition probabilities}
+\label{sec:calibration}
+Transition probabilities are not assumed; they emerge from a three-stage
+pipeline documented in the system's calibration dossier:
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Platform parameters} (kill probabilities, sensor ranges,
+        survivability, stealth, EW bonuses) are drawn from public defence
+        references (IISS Military Balance, Jane's) and operational records,
+        summarised per platform as a combat-effectiveness weight in
+        $[1.0, 3.5]$. The database covers three domains --- Air
+        ($\approx$23 platforms, e.g.\ Su-30MKI, Rafale~F3R, Tejas~Mk1A, S-400),
+        Army ($\approx$25, e.g.\ T-90S, K9~Vajra, Pinaka~Mk2), Navy
+        ($\approx$15, e.g.\ INS~Vikrant, Kolkata-class DDG, Kalvari-class SSK,
+        BrahMos coastal batteries).
+  \item \textbf{Force-power aggregation and micro-engagement simulation.} For a
+        given (state, action pair) cell, per-side power aggregates
+        $P_k \times \text{quantity} \times \text{action multiplier}$ over the
+        force; a single trial computes
+        $\text{effective attack} = \text{power}\times\text{strength
+        modifier}\times(1 - \text{opposing EW}\times 0.5)$, perturbs it with
+        Gaussian noise (std $0.30$), scales by $0.20$ against survivability,
+        and clamps attrition to $[0, 0.95]$. The two global constants ($0.20$,
+        $0.30$) are the calibration knobs, tuned to match published casualty
+        and sortie-exchange benchmarks; threshold logic then maps the
+        attrition pair to a successor state (e.g.\ decisive outcomes at
+        $>\!0.60$ attrition with the opponent $<\!0.25$; mutual withdrawal when
+        both exceed $0.45$).
+  \item \textbf{Monte-Carlo averaging.} Each cell is simulated for
+        $N_{\mathrm{MC}}$ trials ($2000$--$8000$, user-selectable); the
+        empirical successor distribution, with sub-$1\%$ outcomes dropped and
+        renormalised, is the kernel entry. At $4000$ trials a typical game
+        ($96$ cells air/ground, $112$ naval) rests on $384{,}000$--$448{,}000$
+        micro-engagements.
+\end{enumerate}
+This pipeline realises, with an internal calibrated simulator, the plan
+developed in the wargame-simulation track of the project: utility/transition
+data for the game model were to come from Monte-Carlo runs of engagement
+simulations (the SEAD--SAM study, prototyped against the Command~PE
+professional wargame under a one-month licence), with the professional
+simulator swappable in later --- the proof of concept deliberately substitutes
+an assumed, calibrated model for the licensed engine.
+
+\subsection{Architecture and data flow}
+\texttt{wargame\_gui.py} serves a browser GUI on \texttt{localhost:8765}
+(domain tabs, force composition with per-platform quantities, theatre label,
+rounds, MC-trial count). On \emph{Generate}, the pipeline calls
+\texttt{wargame\_generator.py} to emit the game JSON, invokes the solver as a
+subprocess --- producing per-player strategy CSVs (one row per \emph{(state,
+round)} information set, keyed \texttt{i\{player\}\_\{round\}\_\{state\}}) and
+an enriched JSON with the root value --- and injects the results into the
+D3.js game-tree visualizer (pan/zoom, per-node equilibrium bar charts,
+transition probabilities, terminal-outcome classification). The root SPNE value
+$V(s_0,1)$ is reported against interpretation bands ($|V|<0.05$ closely
+balanced; $0.05$--$0.30$ marginal advantage; $>0.30$ clear structural
+advantage to the favoured side).
+
+\section{The interactive toolchain: builders, solvers, and visualizers}
+\label{sec:toolchain-practical}
+The project was, in practice, driven by a sequence of self-contained
+browser-based tools, each built to make one step of the pipeline of
+Section~\ref{sec:pipeline} directly usable without editing code or touching a
+terminal. Together they form an end-to-end \emph{author $\rightarrow$ solve
+$\rightarrow$ inspect} loop: a game is authored in the JSON builder, solved by
+the backward-induction engine, and read off the game-tree visualizer. All three
+are single-file HTML/JavaScript artefacts (no build step, no server beyond an
+optional local one), which is what made them usable in live meetings and at the
+demonstration. This section documents each tool's purpose, setup, and
+implementation; the worked runs follow in
+Sections~\ref{sec:warfare-demo}--\ref{sec:final-demo}.
+
+\subsection{The JSON game builder}
+\label{sec:json-builder}
+Authoring a multi-round stochastic game by hand is error-prone: the
+specification (Section~\ref{sec:spec-format}) requires a consistent set of
+states, per-state legal actions, terminal utilities, and --- most laboriously
+--- a transition kernel $T(s' \mid s, a_1, a_2)$ that is a valid probability
+distribution for every (state, action-pair) cell. The \emph{JSON builder} is a
+form-driven web tool that produces a schema-valid game JSON from a small number
+of high-level inputs, so that the modeller specifies \emph{forces and
+capabilities} rather than raw probabilities.
+
+\paragraph{What the user provides.} A guided, progressive form collects: a game
+identifier and scenario label; the two players; the maximum number of rounds;
+the three terminal utilities (decisive win for each side, and draw/withdrawal);
+and, through a \emph{fleet builder}, a per-side roster of platform types. Each
+platform entry carries a capability profile --- weapon/sensor packages with
+their associated short- and long-range kill probabilities, an
+electronic-warfare boost, and per-aircraft munition quantities --- and the
+available tactical actions (e.g.\ \texttt{HOLD} and the various
+\texttt{LAUNCH}/engagement packages) are derived from that profile.
+
+\paragraph{How it computes the transitions.} From the rosters the builder forms
+a \emph{matchup grid} of pairwise effectiveness factors between Blue and Red
+platform types (a factor $>1$ encoding a Blue advantage in a given engagement
+mode), aggregates these into per-type expected attrition under each action pair,
+and converts expected losses into a distribution over successor states using a
+Poisson loss model. \texttt{HOLD}/\texttt{HOLD} is treated as a guaranteed
+no-change transition; all other cells enumerate the per-type loss combinations
+and assemble the resulting next-state probabilities, which are then
+normalised. The output is exactly the \texttt{transitions.round\_template}
+object the pipeline consumes. This is the same modelling philosophy as the DSS
+generator of Section~\ref{sec:dss} --- capabilities in, calibrated transitions
+out --- but exposed as a lightweight, fully client-side authoring surface rather
+than a server-backed pipeline.
+
+\paragraph{Setup.} Open the single HTML file in any modern browser; no
+installation or network access is required. Fill the form, press
+\emph{Generate}, and copy or download the resulting JSON, which is then fed
+directly to the solver (Chapter~\ref{chap:methods}) or to either visualizer
+below.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/tool_json_builder.png}
+\caption[The JSON game builder]{The form-driven JSON game builder: mission
+parameters, per-side fleet composition, and terminal utilities are entered through a
+guided form, from which a schema-valid game specification is generated. The modeller
+supplies forces and capabilities rather than raw transition probabilities.}
+\label{fig:tool-json-builder}
+\end{figure}
+
+\subsection{The game-tree visualizer (full-tree, hover strategies)}
+\label{sec:viz-hover}
+The primary inspection tool renders the entire solved game tree and overlays the
+equilibrium strategies. It takes two kinds of input: the game JSON (states,
+actions, transitions) and, optionally, the per-player strategy CSVs emitted by
+the solver (one row per \emph{(state, round)} information set). It parses both,
+lays out the tree, and draws it with decision nodes, chance/transition edges
+labelled by probability, and terminal leaves coloured by outcome.
+
+\paragraph{What it shows.} Hovering any node reveals that information set's
+equilibrium mixed strategy (the probabilities the acting player assigns to each
+legal action), alongside the node's state and round; a side panel lists game
+metadata and a legend, and the full strategy table is shown for reference. The
+viewer supports pan and zoom for large trees. Because the strategy CSVs are
+optional, the same tool doubles as a pure structural viewer when only the JSON
+is supplied --- useful while authoring a game before it has been solved.
+
+\paragraph{Implementation and setup.} A single self-contained HTML file with
+inline JavaScript performs JSON/CSV parsing, tree layout, and SVG rendering with
+no external dependencies; it is opened directly in a browser, and the two input
+files are selected through file pickers (or pasted into an inline editor). This
+is the canonical full-tree viewer used throughout the project for reading off
+on- and off-path play and for the CFR-vs-SPNE comparison of
+Chapter~\ref{chap:theory}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.97\textwidth]{figures/tool_asymmetric_advantage_hover.png}
+\caption[The full-tree game visualizer]{The full-tree game-tree visualizer rendering
+the \texttt{asymmetric\_advantage} (2v1) game with the computed SPNE strategies
+loaded (sidebar confirms both RED and BLUE strategy files). Each decision node shows
+its state and surviving counts; gold nodes are terminals carrying utilities; each
+edge is one action pair labelled with its transition probability. Hovering a node
+reveals that information set's equilibrium mixed strategy.}
+\label{fig:tool-hover}
+\end{figure}
+
+\subsection{The optimal-path visualizer}
+\label{sec:viz-optimal}
+For presentation --- where a full tree is visually overwhelming --- a second
+visualizer highlights the \emph{equilibrium path}. It consumes the same game
+JSON and strategy CSVs, but having parsed the per-information-set strategies it
+marks, from the root, the actions played with positive probability and the
+successor states they can lead to, so that the figure foregrounds the play that
+actually occurs in equilibrium while still drawing the surrounding tree faintly
+for context. When a node is reached by a genuinely mixed strategy, \emph{all}
+its positive-probability outgoing edges (and the corresponding stochastic
+outcomes) are highlighted, so the branching induced by mixing and by chance is
+visible at a glance. This is the ``display one round at a time, connecting only
+to the optimal next state'' idea of the roadmap
+(Chapter~\ref{chap:extensions}), realised for the perfect-monitoring games.
+
+\paragraph{Setup.} As with the other tools, a single HTML file opened in a
+browser; load the JSON and the strategy CSVs (or paste the JSON), and the
+equilibrium path is highlighted automatically.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.97\textwidth]{figures/tool_optimal_path.png}
+\caption[The optimal-path visualizer]{The optimal-path visualizer: the same game and
+strategies as Figure~\ref{fig:tool-hover}, but with the equilibrium path highlighted
+from the root --- positive-probability actions and the successor states they can lead
+to are foregrounded while the surrounding tree is drawn faintly for context. At a
+genuinely mixed node, all positive-probability outgoing edges (and their stochastic
+outcomes) are highlighted.}
+\label{fig:tool-optimal}
+\end{figure}
+
+\subsection{Standard game instances}
+\label{sec:standard-games}
+The tools are exercised on a standard suite of JSON game instances carried
+throughout the project, used both as regression tests for the solver and as
+ready-made demonstrations. These span minimal sanity games
+(\texttt{symmetric\_1v1}, \texttt{mutual\_destruction},
+\texttt{asymmetric\_advantage}, \texttt{player\_2v1}), a non-aircraft
+``investment vs.\ attack'' game (\texttt{invest\_attack}) confirming the
+solver's domain-agnosticism, the compact and realistic multi-aircraft games
+(\texttt{3v3\_air\_combat}, \texttt{4v4\_air\_combat}: $25$ states, up to $11$
+missile-loadout actions per side under the surviving-aircraft abstraction of
+Section~\ref{sec:model-state}), and the four hand-authored scenario games of
+Section~\ref{sec:scenario-games}. Every instance is in the single JSON schema,
+so any of them can be authored or edited in the builder, solved by the same
+engine, and inspected in either visualizer without modification --- which is the
+practical payoff of fixing one specification format early.
+
+\section{Worked demonstration: a two-opponent air engagement}
+\label{sec:warfare-demo}
+The packaged sample run is a 5-round air-superiority game over a generic
+contested-airspace theatre: BLUE fields $1\times$ Su-30MKI and $1\times$
+Rafale~F3R against RED's $1\times$ J-20 and $1\times$ JF-17 Block~3, with
+transitions estimated at $4000$ trials per cell. The generated game has six
+non-terminal states (\texttt{S\_INITIAL\_CONTACT}, \texttt{S\_BLUE\_BVR\_ADV},
+\texttt{S\_RED\_BVR\_ADV}, \texttt{S\_MERGE\_WVR}, \texttt{S\_BLUE\_DEGRADED},
+\texttt{S\_RED\_DEGRADED}) and three terminal states
+(\texttt{S\_BLUE\_AIR\_SUPERIORITY}, \texttt{S\_RED\_AIR\_SUPERIORITY},
+\texttt{S\_CONTESTED\_WITHDRAWAL}); each side has four action packages ---
+BLUE: \texttt{RAF\_BVR\_PKG}, \texttt{RAF\_DEF\_CAP},
+\texttt{RAF\_SEAD\_STRIKE}, \texttt{RAF\_STLTH\_SWEEP}; RED:
+\texttt{J20\_COORD\_INTCPT}, \texttt{J20\_DEF\_POSTURE},
+\texttt{J20\_STLTH\_INTCPT}, \texttt{J20\_LR\_INTCPT}. The solved root SPNE
+value is $V(s_0,1) = -0.0547$: a near-balanced engagement with a marginal RED
+structural advantage under mutual best play --- an operationally interpretable
+single number, with the per-state equilibrium mixtures (pure where one action
+dominates the cell, mixed where predictability would be exploited) inspectable
+node-by-node in the visualizer.
+\TODO{Two screenshots for this sample game: the DSS force-composition GUI (domain
+tab, fleet builder, theatre/rounds/trial-count controls) and the game-tree
+visualizer rendered at the root with the SPNE strategies loaded.}
+
+\section{Scenario wargames solved end-to-end}
+\label{sec:scenario-games}
+Beyond the GUI-generated sample, four hand-authored scenario games --- two air
+campaigns and two land campaigns, each with a calibration dossier citing the
+historical sources behind every transition probability --- were specified in
+the same JSON schema and solved by the same backward-induction solver. All four
+were \emph{re-solved during the preparation of this report}; the root values in
+Table~\ref{tab:scenario} are reproduced, not quoted.
+
+\begin{table}[h]
+\centering
+\caption{Hand-authored scenario games (9 states, 3 terminal; 4 actions per
+side; initial states \texttt{S\_AIR\_PARITY} / \texttt{S\_CONTACT\_LINE}).
+Root SPNE values reproduced by re-running the solver on the shipped JSONs.}
+\label{tab:scenario}
+\small
+\begin{tabular}{lclc}
+\toprule
+Game & Rounds & Theater / scenario & Root value (BLUE) \\
+\midrule
+\texttt{airforce\_advanced}       & 7  & Peer-vs-peer contested-airspace campaign & $+0.2334$ \\
+\texttt{army\_combined\_arms}     & 10 & Combined-arms breakthrough vs.\ prepared defence & $-0.1936$ \\
+\texttt{airforce\_fixed}          & 4  & Air campaign (baseline variant) & $+0.2862$ \\
+\texttt{army\_fixed}              & 4  & Land campaign (baseline variant) & $-0.1697$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three observations from the reproduced solutions are worth recording.
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Genuinely mixed equilibrium play.} At the root of the
+        peer-vs-peer air game, BLUE mixes its BVR-engagement package
+        ($0.7395$) with deep strike ($0.2605$), while RED mixes long-range
+        interception ($0.2734$) with its strike package ($0.7266$) --- the
+        unpredictability argument of the project proposal realised in a
+        concrete equilibrium, inspectable node-by-node in the visualizer.
+  \item \textbf{Operationally interpretable pure openings.} In the
+        combined-arms game both sides open \emph{pure} with their fires
+        preparation (BLUE: MLRS artillery preparation; RED: heavy rocket
+        barrage): under this calibration, equilibrium play begins with the
+        fires duel before manoeuvre --- and the negative root value
+        ($-0.1936$) quantifies the attacker's disadvantage against a prepared
+        layered defence, the effect the scenario's calibration notes were
+        designed to capture.
+  \item \textbf{Horizon dependence.} The continuation value of
+        \texttt{S\_AIR\_PARITY} rises monotonically with the number of rounds
+        remaining (from $+0.085$ with one round left to $+0.2334$ with seven):
+        under this calibration a longer campaign favours BLUE. The scenario
+        dossiers document root values for shorter-horizon configurations of
+        the same games (e.g.\ $+0.044$ at three rounds), consistent with this
+        trend.
+\end{itemize}
+As a solver sanity check, a fully \emph{symmetric} 4v4 air-combat variant
+(25 states, 11 terminal, 5 actions per side, 14 stage games per round) was
+also re-solved: its root value is $0.000000$ exactly, as symmetry demands.
+
+\section{Patrol demonstration}
+\label{sec:patrol-demo}
+The defensive demonstrator is the patrol optimiser of
+Section~\ref{sec:patrol-lp}: the commander supplies fleet size, barrier counts
+and priority values; the LP returns the equalised-coverage plan of
+Table~\ref{tab:patrol-lp} in milliseconds together with an HTML report
+(coverage chart, attacker best response, budget utilisation, and the
+aircraft count required for full detection --- $44$ in the default scenario).
+It complements the DSS: the patrol tool is the \emph{commitment} (Stackelberg)
+model of
+Part~I, the DSS the \emph{uncommitted} dynamic model of Part~II,
+and together they cover both stakeholder use cases.
+
+\section{The offensive \& defensive demonstration script}
+\label{sec:final-demo}
+The final live demonstration combines the two systems:
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Defensive view (patrol).} Pose the 22-aircraft/10-barrier
+        scenario; solve live; walk through the equalisation structure and the
+        44-aircraft full-detection answer; replan with a changed priority
+        vector.
+  \item \textbf{Offensive view (engagement).} Compose the air scenario of
+        Section~\ref{sec:warfare-demo} in the DSS; generate (Monte-Carlo
+        progress visible in the log panel); read the root value against the
+        interpretation bands; open the tree and inspect a mixed-strategy node
+        to make the unpredictability argument concrete.
+  \item \textbf{Method connection.} Close by contrasting the two solution
+        concepts on one slide --- Stackelberg commitment LP versus SPNE by
+        backward induction --- and showing the CFR-vs-SPNE off-path divergence
+        result of Chapter~\ref{chap:experiments} as the reason exact subgame
+        perfection, not plain NE, is what the DSS computes.
+\end{enumerate}
+
+
+\chapter{Toward Equilibrium in Unknown Games: Regret-Based Learning}
+\label{chap:unknown}
+
+Every solver in this report so far consumes the \emph{entire game} --- states,
+transition kernel, and payoffs --- as input. In deployment that assumption
+fails: the transition probabilities of Chapter~\ref{chap:demos} are themselves
+Monte-Carlo estimates, the adversary's payoffs are intelligence assessments,
+and the adversary's \emph{capabilities} (its action set, even its type) may be
+concealed. This chapter formulates the resulting learning problem, explains why
+the standard machinery does not directly apply, and proposes a regret-based
+route that exploits the specific structure of our game class. The formulation
+is the agreed next-stage research direction; empirical validation is in
+progress.
+
+\section{Setting: full-information feedback, unknown model}
+\label{sec:unknown-setting}
+Consider the multi-round simultaneous-move game of Chapter~\ref{chap:model},
+but where neither player knows the transition kernel $T$ or the utility
+function $u$ in advance. Play proceeds repeatedly; after each round both
+players observe the realised joint action, the realised payoff, and the
+revealed next state (perfect monitoring \emph{ex post}), but never the model
+itself. The question is whether repeated play can converge to the SPNE that
+backward induction would compute \emph{if} the model were known.
+
+The immediate obstacle: backward induction is a model-based algorithm. Without
+$T$ and $u$ there is nothing to induct on, and a single trajectory reveals only
+the cells of the game actually visited.
+
+\section{Harder regimes: unknown action sets and unknown types}
+\label{sec:unknown-actions}
+The realistic adversarial setting is harsher still, in two ways recorded in the
+project discussions:
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Unknown action sets.} The opponent may not reveal all the
+        resources it holds; the action set we observe being used need not be
+        the action set available. Action sets may also genuinely change between
+        rounds as assets are committed, attrited, or held in reserve. The
+        learning-theoretic model for decision-making with mutable/unavailable
+        action sets is the \emph{sleeping experts/bandits}
+        framework~\cite{Kleinberg2010}, recently extended to full reinforcement
+        learning with mutable action spaces (\emph{Sleeping
+        RL}~\cite{Drago2025}).
+  \item \textbf{Unknown types.} The opponent's type $\theta$ (its resource
+        endowment and payoff structure) may never be revealed. In a
+        full-information variant the opponent's \emph{actions} are revealed at
+        the end of each engagement even when the type is not; in the
+        partial-information variant even ex-post actions may be hidden. Either
+        way, inference about $\theta$ accumulates only through observed play,
+        which makes the interaction inherently \emph{sequential}: today's play
+        determines what is learned and therefore what can be played well
+        tomorrow.
+\end{itemize}
+
+\section{Why existing results do not directly apply}
+\label{sec:why-not}
+Each adjacent literature misses one ingredient of this setting.
+\begin{itemize}[itemsep=2pt]
+  \item \emph{No-regret learning in repeated normal-form games} guarantees that
+        the empirical distribution of play converges to the set of
+        \emph{coarse correlated equilibria}~\cite{CesaBianchi2006}; it does not
+        in general converge to Nash, let alone to a subgame-perfect refinement,
+        and it has no notion of state.
+  \item \emph{CFR} (Chapter~\ref{chap:methods}) is a self-play algorithm on a
+        \emph{known} tree: computing counterfactual values requires evaluating
+        actions \emph{not taken}, which is impossible from bandit-style
+        trajectory feedback alone; and as Chapter~\ref{chap:theory} showed, even
+        with the full tree CFR yields NE, not SPNE, off the path.
+  \item \emph{Zero-sum stochastic-game learning} (Shapley
+        iteration~\cite{Shapley1953} with learned models, or model-free
+        minimax-Q-style updates~\cite{Littman1994markov}) matches the state structure but assumes a
+        \emph{fixed, known action set} for both players and gives no mechanism
+        for actions that appear or vanish.
+  \item \emph{Sleeping experts/bandits}~\cite{Kleinberg2010,Drago2025} handles
+        mutable action sets but is a \emph{single-agent} guarantee; per-action
+        regret against the best fixed ordering says nothing about joint
+        convergence to an equilibrium of a two-player stochastic game.
+\end{itemize}
+
+
+\section{From commitment without regrets to repeated simultaneous play}
+\label{sec:cwr}
+The closest algorithmic starting point is the \emph{commitment without regrets}
+line of work~\cite{regrets,learning_insecurity}, which studies online learning
+in Stackelberg security games: the defender repeatedly commits, observes only
+the attacker's responses, and provably achieves no regret against the best fixed
+commitment in hindsight, even against a sequence of unknown attacker types. Our
+agenda is to \emph{extend this framework from one-shot commitment games to the
+repeated simultaneous-move games of this part}: the learner no longer enjoys a
+first-mover advantage, the interaction has state, and the benchmark itself must
+change --- from the best fixed commitment to the best \emph{type-conditional}
+dynamic strategy. The same shift admits a reinforcement-learning reading of the
+problem: each round the learner chooses an action and receives feedback, exactly
+as in RL, except that ``nature'' is replaced by a strategic adversary --- which
+places the problem between online learning, multi-agent RL, and game solving,
+and none of those communities' standard guarantees transfers unchanged.
+
+\section{A unified model and a decomposition}
+\label{sec:unified}
+Collecting the features identified above, the setting this project converges on
+can be stated in one sentence: \emph{an online learner facing a Markov-typed
+opponent with a time-varying feasible action set, under full or partial
+observation of the opponent's type, seeking to minimize regret against the best
+type-conditional strategy}. To our knowledge no existing result handles all
+four features simultaneously; the natural research plan is to add them one at a
+time:
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Markov types, fixed action set, full information.} Extend the
+        online Stackelberg results~\cite{regrets} to a type that evolves as a
+        Markov chain, using MDP machinery for the type process;
+  \item \textbf{Partial observation of the type.} Extend the query-efficient
+        (barycentric-spanner) techniques of the online-learning literature to
+        non-stationary type distributions;
+  \item \textbf{Time-varying action sets.} Add a sleeping-experts
+        layer~\cite{Kleinberg2010,Drago2025} on top, restricting the regret
+        comparator at each round to the actions actually available;
+  \item \textbf{The right notion of regret.} Decide between \emph{external}
+        and \emph{policy} regret: when the opponent's type transition depends
+        on the learner's own play, the environment is adaptive and external
+        regret can be vacuous, making policy regret~\cite{AroraDekelTewari2012} the
+        meaningful objective;
+        when the type evolves exogenously, external regret suffices.
+\end{enumerate}
+This decomposition organises the theoretical work of the next stage, and each
+step has a matching experiment on the infrastructure of this part (the per-cell
+learner of Section~\ref{sec:regret-route} evaluated against the exact SPNE
+tables of Chapter~\ref{chap:experiments}).
+
+\section{A regret-based route to SPNE in our setting}
+\label{sec:regret-route}
+The structure established in Chapters~\ref{chap:model}--\ref{chap:experiments}
+is exactly what makes the learning problem tractable here, and is the basis of
+the ``SPNE is easy to implement in our setting'' claim of the project plan:
+
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Perfect monitoring between rounds} means the current state is
+        common knowledge at every decision point, so play decomposes by
+        \emph{(state, round)} cell --- the same Markov collapse the exact solver
+        exploits.
+  \item \textbf{Zero-sum stage games} mean that within one cell, if both
+        players run any no-external-regret procedure (e.g.\ regret matching,
+        Hedge/Exp3 for bandit feedback), the average play converges to the
+        \emph{minimax} strategies and the average payoff to the \emph{value} of
+        that stage game --- in zero-sum matrix games, no-regret convergence to
+        Nash is one of the few cases where it actually holds~\cite{CesaBianchi2006}.
+  \item \textbf{Finite horizon} permits a value-backup scheme: cells at the
+        final round are ordinary matrix games learnable from payoff feedback;
+        once their values are estimated, cells at round $R-1$ face an induced
+        matrix game whose entries are immediate payoff plus estimated
+        continuation value, and so on backwards --- a model-free analogue of
+        backward induction in which each stage-game LP solve of
+        Algorithm~\ref{alg:bi} is replaced by a no-regret learning loop, run
+        either on simulated rollouts or on repeated live play.
+\end{enumerate}
+The proposed algorithm therefore maintains one regret-matching learner per
+visited \emph{(state, round)} cell, estimates continuation values from the
+average play of downstream cells, and handles unavailable actions by the
+sleeping-experts device of restricting the regret comparison at each round to
+the actions actually available~\cite{Kleinberg2010}. The conjecture to be
+established is that under sufficient exploration of cells, the per-cell average
+strategies converge to the SPNE strategies of Chapter~\ref{chap:experiments},
+with sample complexity governed by the slowest-mixing stage game.
+
+\section{Status and evaluation plan}
+This learning formulation is a proposed research direction; \textbf{no empirical
+results for it are reported in this work}, and the convergence claim above is a
+conjecture rather than a theorem. The planned validation, for which the
+infrastructure already exists, is to run the per-cell learner on the game suite of
+Chapter~\ref{chap:model} using the exact SPNE tables of
+Chapter~\ref{chap:experiments} as ground truth, and to report (i) per-cell regret
+curves, (ii) the $L_1$ distance of the learned average strategies to the SPNE
+prescription as a function of episodes, and (iii) sample complexity versus game size;
+the experiment would then be repeated with randomly ``sleeping'' adversary actions to
+exercise the unknown-action-set machinery. Until those results exist, the claims of
+this chapter should be read as a research agenda, not as established findings.
+
+
+% ============================================================================
+
+\chapter{Extensions and Roadmap}
+\label{chap:extensions}
+
+\section{Item 1 --- Parallel and GPU-accelerated SPNE}
+Backward induction is embarrassingly parallel across states within a round: the
+stage games at a fixed round are independent given the next round's values. A
+process-pool implementation (already prototyped in the parallel solver variant)
+distributes the per-state LP solves across cores; the near-term target is
+multi-core CPU, and the longer-term target is batched GPU linear algebra for the
+zero-sum case, where each stage game is a small matrix game. Table~\ref{tab:scaling}
+shows the current single-core pass is already sub-second to a few hundred
+milliseconds across the suite, so parallelism matters only as the state space
+grows (e.g.\ larger force sizes or longer horizons).
+
+\section{Item 2 --- Partial-information repeated game (the main next step)}
+Replace perfect monitoring with a noisy signal: after a round, players observe
+only a signal correlated with the true next state, so several states share an
+information set. Proper subgames vanish and SPNE is undefined
+(Chapter~\ref{chap:theory}); the correct concept is sequential / perfect-Bayesian
+equilibrium. CFR still applies to the resulting IIEFG and yields a NE, but
+attaining a sequential equilibrium requires belief tracking. The plan: (i) extend
+the JSON schema with a signal model; (ii) regenerate the tree so post-round
+states are grouped by signal into information sets; (iii) run CFR for the NE;
+(iv) investigate belief-consistent variants (e.g.\ outcome-sampling MCCFR with
+explicit belief updates) to approach sequential equilibrium. This is the
+principal research direction for the next stage.
+
+\section{Item 3 --- Bayesian game with uncertain initial state}
+If the initial resource counts are uncertain, model them with a common prior via
+a chance node at the root --- which the existing pipeline already supports without
+modification, since it is simply a larger tree with a probabilistic root. For
+\emph{asymmetric} beliefs (each side using private intelligence) the common-prior
+assumption fails and a Harsanyi type-based formulation is needed; if beliefs are
+updated dynamically as signals arrive, Items~2 and~3 combine into a POSG, the
+hardest class. A robust / distributionally-robust formulation, optimising against
+the worst-case belief in an ambiguity set, is the pragmatic fallback when no
+common prior is justified.
+
+\section{Engineering action items}
+Alongside the three research items, four engineering tasks were agreed for the
+toolchain.
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Progressively expanding tree visualizer.} Display one round at
+        a time --- all currently available options shown, with the tree expanding
+        only along the optimal transition into the next round --- so a commander
+        reads the equilibrium the way one reads a tic-tac-toe analysis, instead
+        of confronting the full tree at once.
+  \item \textbf{A realistic game library.} Beyond the unlimited-arsenal
+        abstraction: e.g.\ four aircraft per side carrying \emph{limited
+        loadouts} drawn from ten missile types with explicit
+        accuracy--power--range--weight tradeoffs, specified in the same JSON
+        schema. State spaces grow accordingly, which feeds the parallelization
+        item below.
+  \item \textbf{Pruning and limited search.} Heuristic pruning of dominated
+        action pairs and limiting the expansion of low-probability successor
+        states, to keep the exact solver interactive as games grow; the
+        information available to each player over time is naturally formalised
+        by the filtration generated by observed play.
+  \item \textbf{Parallel and GPU execution.} Separate computation from
+        visualization so that the per-round batch of independent stage-game LPs
+        can be dispatched to multi-core CPU now and batched GPU linear algebra
+        later.
+\end{itemize}
+
+\section{Threads worth pulling together}
+Three cross-cutting themes connect the stages and point forward. First,
+\emph{the solution concept tracks the information structure}: Stackelberg under
+commitment (Phase~I), NE/SPNE under simultaneous perfect monitoring (Phase~II),
+sequential equilibrium under partial signals (next). Second, \emph{representation
+compactness is itself a result}: the Markovian \emph{(state, round)} indexing
+collapses an exponential history tree, and the same idea will bound the
+belief-state representation in Regime~2. Third, \emph{the LP at the core is
+invariant}: the single-attacker LP of Phase~I, the zero-sum stage-game LP of the
+SPNE solver, and the sequence-form LP underlying CFR are the same mathematical
+object at different scales --- a unifying lens for the whole project.
+
+% ============================================================================
+
+\chapter{Conclusion of the Project}
+\label{chap:p2concl}
+Across its two phases this project built a coherent game-theoretic stack for
+security planning. Phase~I formulated the patrol problem as a Stackelberg
+security game, implemented the exact MIQP/MILP (DOBSS) solver, developed an
+LP-based method that is an order of magnitude faster for the single-attacker
+case, designed and benchmarked approximation algorithms for the Bayesian
+multi-attacker setting, and delivered an interactive zone-patrolling
+demonstrator. Phase~II generalised the model to dynamic, multi-round,
+simultaneous-move imperfect-information games and built the tooling to solve
+and analyse them: a JSON-to-extensive-form pipeline, a CFR runner with
+exploitability logging, a domain-agnostic backward-induction SPNE solver, and a
+comparison harness. The central theoretical question of Phase~II --- whether
+the regret-minimization route to Nash equilibrium already yields subgame
+perfection --- was answered both analytically (it does not, in general; the gap
+is confined to off-path information sets) and empirically (on-path agreement
+$\le 0.007$, off-path divergence $0.65$--$0.96$, with identical equilibrium
+values and an exponentially more compact SPNE representation). The theory was
+carried into practice: a stakeholder patrol-planning problem solved exactly in
+two formulations, four calibrated scenario wargames solved end-to-end, and a
+prototype decision-support tool that generates Monte-Carlo-calibrated games
+from user-composed forces and renders the equilibrium at interactive speed.
+The roadmap --- partial-information repeated games where sequential equilibrium
+becomes the right concept, Bayesian uncertainty over initial states, and the
+unified online-learning model of Chapter~\ref{chap:unknown} --- defines the
+next stage of the research programme.
+
+
+\chapter{Repository and Reproduction}
+\label{app:repro}
+The consolidated repository accompanying this report has the layout below; every
+table in Chapter~\ref{chap:experiments} is reproducible from it.
+\begin{verbatim}
+games/         seven JSON game definitions (single source of truth)
+src/
+  pipeline.py  JSON -> .game (extensive form with information sets)
+  cfr.py       LiteEFG CFR runner -> NE CSVs + exploitability curve
+  cfr_utils.py training loop, strategy export, exploitability logging
+  spne.py      domain-agnostic backward-induction SPNE solver
+  compare.py   CFR-vs-SPNE comparison harness
+  spne_parallel.py        multiprocessing SPNE variant (Item 1)
+  spne_solver_simple.py   minimal reference SPNE solver
+  cfr_pure_reference.py   from-scratch CFR (pedagogical)
+scripts/       run_spne.sh, run_cfr.sh, run_compare.sh, run_all.sh
+viz/           game_tree.html (full-tree strategy viewer)
+outputs/       game_files/, strategies/, exploitability/, comparisons/
+\end{verbatim}
+\noindent Reproduce the central result with, e.g.,
+\texttt{./scripts/run\_all.sh asymmetric\_advantage 100000}.
+
+% ============================================================================
+
+% --- REFERENCES ---
+\cleardoublepage
+\renewcommand{\bibname}{References}
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

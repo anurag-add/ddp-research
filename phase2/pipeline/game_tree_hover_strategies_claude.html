@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IIEFG Game Tree Visualizer with Strategy Table</title>
+<style>
+/* ─────────────────────────────────────────────────────────────────────────────
+   FONTS
+───────────────────────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   RESET & TOKENS
+───────────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* colours */
+  --bg:      #0d1117;   /* page background */
+  --surf:    #161b22;   /* panel surface */
+  --border:  #21262d;   /* subtle dividers */
+  --border2: #30363d;   /* stronger borders */
+  --text:    #e6edf3;   /* primary text */
+  --muted:   #7d8590;   /* secondary text */
+  --blue:     #58a6ff;   /* BLUE player */
+  --red:    #f85149;   /* RED player */
+  --green:   #3fb950;   /* positive utility */
+  --gold:    #e3b341;   /* terminal nodes */
+  /* layout */
+  --panel-w: 290px;
+  --topbar-h: 46px;
+}
+
+html, body {
+  height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--text);
+  font-family: 'Inter', sans-serif;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   TOP BAR
+───────────────────────────────────────────────────────────────────────────── */
+#topbar {
+  height: var(--topbar-h);
+  background: var(--surf);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 14px; gap: 10px;
+  flex-shrink: 0; position: relative; z-index: 20;
+}
+
+.tb-title { font: 700 13px/1 'IBM Plex Mono', monospace; letter-spacing: .4px; }
+.tb-sub   { font: 400 11px/1 'IBM Plex Mono', monospace; color: var(--muted); }
+.spacer   { flex: 1; }
+
+.pill {
+  padding: 2px 9px; border-radius: 12px; border: 1px solid;
+  font: 600 10px/1.6 'IBM Plex Mono', monospace; letter-spacing: .4px;
+}
+.pr { color: var(--blue);  border-color: rgba(88,166,255,.4);  background: rgba(248,81,73,.08); }
+.pb { color: var(--red); border-color: rgba(248,81,73,.4); background: rgba(88,166,255,.08); }
+
+.tb-btn {
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--muted); font: 500 11px 'IBM Plex Mono', monospace;
+  padding: 4px 10px; border-radius: 4px; cursor: pointer; transition: all .15s;
+}
+.tb-btn:hover { border-color: var(--green); color: var(--green); }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   BODY LAYOUT  (panel + canvas side by side)
+───────────────────────────────────────────────────────────────────────────── */
+#body {
+  display: flex;
+  height: calc(100vh - var(--topbar-h));
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   SIDE PANEL
+───────────────────────────────────────────────────────────────────────────── */
+#panel {
+  width: var(--panel-w); flex-shrink: 0;
+  background: var(--surf); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: width .22s ease, opacity .22s ease;
+}
+#panel.hidden { width: 0; opacity: 0; pointer-events: none; }
+
+/* section block inside panel */
+.pb {
+  border-bottom: 1px solid var(--border);
+  padding: 11px 14px; flex-shrink: 0;
+}
+.pb h4 {
+  font: 600 9px/1 'IBM Plex Mono', monospace; letter-spacing: 1.6px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 9px;
+}
+
+/* File upload section */
+.file-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 7px;
+}
+.file-row:last-child { margin-bottom: 0; }
+
+.file-label {
+  font: 500 11px 'IBM Plex Mono', monospace;
+  white-space: nowrap; flex-shrink: 0; color: var(--gold);
+}
+.file-label .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.dot-json { background: var(--green); }
+.dot-blue  { background: var(--blue); }
+.dot-red { background: var(--red); opacity: .6; }
+
+.file-name {
+  flex: 1; font: 400 10px 'IBM Plex Mono', monospace;
+  color: var(--muted); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; text-align: right;
+}
+.file-name.loaded { color: var(--green); }
+
+.file-pick-btn {
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--muted); font: 500 10px 'IBM Plex Mono', monospace;
+  padding: 3px 8px; border-radius: 3px; cursor: pointer;
+  white-space: nowrap; transition: all .15s; flex-shrink: 0;
+}
+.file-pick-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* hidden real file inputs */
+input[type=file] { display: none; }
+
+/* meta rows */
+.mrow { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin: 3px 0; }
+.mk   { color: var(--muted); }
+.mv   { font: 600 11px 'IBM Plex Mono', monospace; }
+
+/* legend */
+.leg  { display: flex; flex-direction: column; gap: 6px; }
+.li   { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.ld   { width: 13px; height: 13px; border-radius: 50%; border: 2px solid; flex-shrink: 0; }
+.ll   { width: 26px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+
+/* json editor — takes all remaining vertical space */
+#ed {
+  flex: 1; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 11px 14px; gap: 8px;
+}
+#ed h4 {
+  font: 600 9px/1 'IBM Plex Mono', monospace; letter-spacing: 1.6px;
+  text-transform: uppercase; color: var(--muted); flex-shrink: 0;
+}
+
+#jin {
+  flex: 1; min-height: 0; resize: none; width: 100%;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  color: #79c0ff; font: 400 9.5px/1.65 'IBM Plex Mono', monospace;
+  padding: 9px; outline: none; transition: border-color .15s;
+}
+#jin:focus { border-color: var(--green); }
+
+.brow { display: flex; gap: 6px; flex-shrink: 0; }
+
+.btn {
+  font: 600 12px 'Inter', sans-serif; padding: 7px 12px;
+  border-radius: 4px; border: none; cursor: pointer; transition: all .15s;
+}
+.btn-p { background: var(--green); color: #000; flex: 1; }
+.btn-p:hover { background: #03a459; }
+.btn-s { background: transparent; color: var(--muted); border: 1px solid var(--border2); }
+.btn-s:hover { color: var(--text); border-color: var(--blue); }
+
+#errmsg {
+  display: none; flex-shrink: 0;
+  font: 400 9.5px 'IBM Plex Mono', monospace;
+  background: rgba(248,81,73,.08); border: 1px solid rgba(248,81,73,.35);
+  color: var(--green); border-radius: 3px; padding: 6px 9px;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   CANVAS AREA
+───────────────────────────────────────────────────────────────────────────── */
+#ca { flex: 1; position: relative; overflow: hidden; }
+
+#cv {
+  display: block;
+  cursor: grab;
+}
+#cv:active { cursor: grabbing; }
+
+/* zoom buttons (bottom-right of canvas) */
+#zc { position: absolute; bottom: 14px; right: 14px; display: flex; flex-direction: column; gap: 4px; z-index: 10; }
+.zb {
+  width: 30px; height: 30px;
+  background: var(--surf); border: 1px solid var(--border2);
+  color: var(--muted); border-radius: 4px; cursor: pointer;
+  font: 500 16px 'IBM Plex Mono', monospace;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.zb:hover { border-color: var(--green); color: var(--green); }
+
+/* placeholder shown before first render */
+#ph {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+#ph p {
+  font: 400 12px 'IBM Plex Mono', monospace; color: var(--muted);
+  text-align: center; line-height: 1.65;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   STRATEGY TABLE (fixed top-right)
+───────────────────────────────────────────────────────────────────────────── */
+#strategy-table {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  max-width: 450px;
+  max-height: calc(100vh - var(--topbar-h) - 80px);
+  background: rgba(22,27,34,.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.6);
+  z-index: 15;
+  display: none;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+#strategy-table.visible { display: flex; }
+
+.st-header {
+  padding: 12px 14px;
+  background: rgba(88,166,255,.08);
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.st-title {
+  font: 700 12px 'IBM Plex Mono', monospace;
+  color: var(--text);
+  letter-spacing: .5px;
+}
+
+.st-close {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  font: 500 10px 'IBM Plex Mono', monospace;
+  padding: 2px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.st-close:hover { border-color: var(--blue); color: var(--blue); }
+
+.st-content {
+  overflow-y: auto;
+  flex: 1;
+  padding: 8px;
+}
+
+.st-section {
+  margin-bottom: 12px;
+}
+.st-section:last-child { margin-bottom: 0; }
+
+.st-section-title {
+  font: 700 10px 'IBM Plex Mono', monospace;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  padding: 4px 6px;
+  border-radius: 3px;
+}
+.st-section-title.blue { color: var(--blue); background: rgba(248,81,73,.08); }
+.st-section-title.red { color: var(--red); background: rgba(88,166,255,.08); }
+
+.st-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 9px 'IBM Plex Mono', monospace;
+}
+
+.st-table thead {
+  background: rgba(125,133,144,.1);
+  position: sticky;
+  top: 0;
+}
+
+.st-table th {
+  padding: 5px 6px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  font-size: 9px;
+  letter-spacing: .5px;
+}
+
+.st-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(33,38,45,.5);
+  color: var(--text);
+}
+
+.st-table tr:hover td {
+  background: rgba(88,166,255,.05);
+}
+
+.st-table .infoset-col {
+  font-weight: 500;
+  color: var(--gold);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-table .strategy-col {
+  font-weight: 600;
+  color: var(--green);
+  font-size: 10px;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   HOVER STRATEGY DISPLAY (fixed top-right)
+───────────────────────────────────────────────────────────────────────────── */
+#strategy-hover {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 320px;
+  background: rgba(13, 17, 23, 0.98);
+  border: 1px solid rgba(88, 166, 255, 0.3);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+  z-index: 20;
+  display: none;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+#strategy-hover.visible { display: block; }
+
+.sh-header {
+  padding: 12px 14px;
+  background: rgba(88, 166, 255, 0.08);
+  border-bottom: 1px solid rgba(48, 54, 61, 0.8);
+}
+
+.sh-title {
+  font: 700 14px 'IBM Plex Mono', monospace;
+  color: #58a6ff;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.sh-meta {
+  font: 500 10px 'IBM Plex Mono', monospace;
+  color: #7d8590;
+  display: flex;
+  gap: 16px;
+}
+
+.sh-meta span {
+  display: flex;
+  gap: 4px;
+}
+
+.sh-meta-label {
+  color: #7d8590;
+}
+
+.sh-meta-value {
+  color: #e6edf3;
+  font-weight: 600;
+}
+
+.sh-content {
+  padding: 0;
+}
+
+.sh-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sh-table thead {
+  background: rgba(125, 133, 144, 0.1);
+  border-bottom: 1px solid rgba(48, 54, 61, 0.8);
+}
+
+.sh-table th {
+  padding: 8px 14px;
+  text-align: left;
+  font: 600 9px 'IBM Plex Mono', monospace;
+  color: #7d8590;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.sh-table th:last-child {
+  text-align: right;
+}
+
+.sh-table td {
+  padding: 8px 14px;
+  font: 500 11px 'IBM Plex Mono', monospace;
+  border-bottom: 1px solid rgba(33, 38, 45, 0.5);
+}
+
+.sh-table tr:last-child td {
+  border-bottom: none;
+}
+
+.sh-table tr:hover {
+  background: rgba(88, 166, 255, 0.04);
+}
+
+.sh-action-blue {
+  color: #58a6ff;
+}
+
+.sh-action-red {
+  color: #f85149;
+}
+
+.sh-prob {
+  text-align: right;
+  font-weight: 700;
+  color: #3fb950;
+}
+
+.sh-message {
+  padding: 16px 14px;
+  text-align: center;
+  font: 500 11px 'IBM Plex Mono', monospace;
+  color: #7d8590;
+}
+
+.sh-message-terminal {
+  color: #e3b341;
+}
+
+.sh-message-utility {
+  margin-top: 8px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.sh-message-utility.positive { color: #3fb950; }
+.sh-message-utility.negative { color: #58a6ff; }
+.sh-message-utility.zero { color: #7d8590; }
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<div id="topbar">
+  <span class="tb-title">IIEFG</span>
+  <span class="tb-sub">Game Tree Visualizer with Strategy Table</span>
+  <div class="spacer"></div>
+  <span class="pill pr">● BLUE</span>
+  <span class="pill pb">● RED</span>
+  <button class="tb-btn" onclick="toggleStrategyTable()">📊 Strategies</button>
+  <button class="tb-btn" onclick="togglePanel()">⇄ Panel</button>
+</div>
+
+<!-- ── BODY ── -->
+<div id="body">
+
+  <!-- ── SIDE PANEL ── -->
+  <div id="panel">
+
+    <!-- File Inputs -->
+    <div class="pb">
+      <h4>Input Files</h4>
+
+      <!-- JSON game file -->
+      <div class="file-row">
+        <span class="file-label"><span class="dot dot-json"></span>Game JSON</span>
+        <span class="file-name" id="fn-json">no file</span>
+        <button class="file-pick-btn" onclick="document.getElementById('fi-json').click()">Browse</button>
+      </div>
+      <input type="file" id="fi-json" accept=".json" onchange="handleFile('json',this)">
+
+      <!-- BLUE strategy CSV -->
+      <div class="file-row">
+        <span class="file-label"><span class="dot dot-blue"></span>BLUE Strategy</span>
+        <span class="file-name" id="fn-blue">no file</span>
+        <button class="file-pick-btn" onclick="document.getElementById('fi-blue').click()">Browse</button>
+      </div>
+      <input type="file" id="fi-blue" accept=".csv,.txt" onchange="handleFile('blue',this)">
+
+      <!-- RED strategy CSV -->
+      <div class="file-row">
+        <span class="file-label"><span class="dot dot-red"></span>RED Strategy</span>
+        <span class="file-name" id="fn-red">no file</span>
+        <button class="file-pick-btn" onclick="document.getElementById('fi-red').click()">Browse</button>
+      </div>
+      <input type="file" id="fi-red" accept=".csv,.txt" onchange="handleFile('red',this)">
+    </div>
+
+    <!-- Game metadata -->
+    <div class="pb">
+      <h4>Game Info</h4>
+      <div class="mrow"><span class="mk">Game</span>      <span class="mv" id="mg">—</span></div>
+      <div class="mrow"><span class="mk">Max Rounds</span><span class="mv" id="mr">—</span></div>
+      <div class="mrow"><span class="mk">Init State</span><span class="mv" id="mi">—</span></div>
+      <div class="mrow"><span class="mk">Zero Sum</span>  <span class="mv" id="mz">—</span></div>
+      <div class="mrow"><span class="mk">Strategies</span><span class="mv" id="ms">—</span></div>
+    </div>
+
+    <!-- Visual legend -->
+    <div class="pb">
+      <h4>Legend</h4>
+      <div class="leg">
+        <div class="li">
+          <div class="ld" style="border-color:#58a6ff;background:rgba(88,166,255,.08)"></div>
+          Non-terminal state
+        </div>
+        <div class="li">
+          <div class="ld" style="border-color:#e3b341;background:rgba(227,179,65,.08)"></div>
+          Terminal state (u = utility)
+        </div>
+        <div class="li">
+          <div class="ll" style="background:linear-gradient(90deg,#58a6ff,#f85149)"></div>
+          One edge = one action pair + prob
+        </div>
+      </div>
+    </div>
+
+    <!-- JSON editor -->
+    <div id="ed">
+      <h4>JSON Input</h4>
+      <textarea id="jin" spellcheck="false"></textarea>
+      <div id="errmsg"></div>
+      <div class="brow">
+        <button class="btn btn-p" onclick="parseRender()">▶ Render</button>
+        <button class="btn btn-s" onclick="fitView()">Fit</button>
+      </div>
+    </div>
+
+  </div><!-- /panel -->
+
+  <!-- ── CANVAS ── -->
+  <div id="ca">
+    <canvas id="cv"></canvas>
+    <div id="zc">
+      <button class="zb" onclick="zoomStep(1.18)">+</button>
+      <button class="zb" onclick="zoomStep(0.847)">−</button>
+    </div>
+    <div id="ph"><p>Load JSON + Strategy files, then Render<br><span style="font-size:10px;opacity:.7">Hover over nodes to see strategies</span></p></div>
+    
+    <!-- Strategy Hover Display (fixed top-right) -->
+    <div id="strategy-hover">
+      <div class="sh-header">
+        <div class="sh-title" id="sh-title">Strategy: —</div>
+        <div class="sh-meta">
+          <span><span class="sh-meta-label">Round:</span> <span class="sh-meta-value" id="sh-round">—</span></span>
+          <span><span class="sh-meta-label">History:</span> <span class="sh-meta-value" id="sh-history">—</span></span>
+        </div>
+      </div>
+      <div class="sh-content" id="sh-content">
+        <!-- Dynamic content populated by JavaScript -->
+      </div>
+    </div>
+    
+    <!-- Strategy Table (floating, toggle with button) -->
+    <div id="strategy-table">
+      <div class="st-header">
+        <span class="st-title">📊 Player Strategies</span>
+        <button class="st-close" onclick="toggleStrategyTable()">✕</button>
+      </div>
+      <div class="st-content">
+        <div id="blue-strategies" class="st-section">
+          <div class="st-section-title blue">BLUE Player</div>
+          <table class="st-table">
+            <thead>
+              <tr>
+                <th>Infoset</th>
+                <th>Strategy</th>
+              </tr>
+            </thead>
+            <tbody id="blue-tbody"></tbody>
+          </table>
+        </div>
+        <div id="red-strategies" class="st-section">
+          <div class="st-section-title red">RED Player</div>
+          <table class="st-table">
+            <thead>
+              <tr>
+                <th>Infoset</th>
+                <th>Strategy</th>
+              </tr>
+            </thead>
+            <tbody id="red-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /body -->
+
+<!-- ─────────────────────────────────────────────────────────────────────────
+  JAVASCRIPT
+──────────────────────────────────────────────────────────────────────────── -->
+<script>
+"use strict";
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  LAYOUT CONSTANTS - HORIZONTAL LAYOUT (left-to-right)
+// ─────────────────────────────────────────────────────────────────────────────
+const COL_GAP  = 200;   // px between round columns (horizontal)
+const ROW_GAP  = 120;   // px between sibling nodes (vertical)
+const NODE_R   = 26;    // node circle radius
+const PAD_LEFT = 100;   // left margin
+const PAD_TOP  = 70;    // top margin
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  EDGE COLOUR PALETTE
+// ─────────────────────────────────────────────────────────────────────────────
+const EDGE_PALETTE = [
+  '#f85149','#f0883e','#bc8cff','#e3b341',
+  '#58a6ff','#79c0ff','#7ee787','#ffa657',
+  '#d2a8ff','#ff7b72','#a5d6ff','#56d364'
+];
+const _edgeColMap = {};
+let   _edgeColIdx = 0;
+
+function getEdgeColour(ra, ba) {
+  const k = ra + '|' + ba;
+  if (!_edgeColMap[k]) { 
+    _edgeColMap[k] = EDGE_PALETTE[_edgeColIdx % EDGE_PALETTE.length]; 
+    _edgeColIdx++; 
+  }
+  return _edgeColMap[k];
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  FILE HANDLING
+// ─────────────────────────────────────────────────────────────────────────────
+const rawFiles = {
+    json: `{
+  "meta": {
+    "game": "Asymmetric Advantage - 2v1 Aircraft",
+    "players": ["BLUE", "RED"],
+    "zero_sum": true,
+    "max_rounds": 4,
+    "description": [
+      "Two-player zero-sum air combat with asymmetric starting positions.",
+      "BLUE starts with 2 aircraft, RED starts with 1 aircraft.",
+      "",
+      "REALISTIC STRATEGIC DYNAMICS:",
+      "  - BLUE has numerical advantage → can afford patience",
+      "  - RED is disadvantaged → must seek opportunities",
+      "  - Trading 1-for-1 helps RED (blueuces BLUE's advantage)",
+      "  - BLUE wants to avoid trades, preserve advantage",
+      "  - Both players must balance aggression vs. caution",
+      "",
+      "This creates genuine mixed strategies:",
+      "  - RED mixes between aggressive (trying to equalize) and patient (waiting for mistake)",
+      "  - BLUE mixes between aggressive (pressing advantage) and defensive (preserving lead)",
+      "",
+      "More realistic than symmetric games because advantage creates",
+      "natural tension in optimal play."
+    ]
+  },
+
+  "actions": {
+    "BLUE": ["HOLD", "LAUNCH_1", "LAUNCH_2"],
+    "RED": ["HOLD", "LAUNCH_1"]
+  },
+
+  "states": {
+    "S0": {"blue": 0, "red": 0},
+    "S1": {"blue": 0, "red": 1},
+    "S2": {"blue": 1, "red": 0},
+    "S3": {"blue": 1, "red": 1},
+    "S4": {"blue": 2, "red": 0},
+    "S5": {"blue": 2, "red": 1}
+  },
+
+  "initial_state": "S5",
+
+  "terminal_states": [
+    "S0", "S1", "S2", "S4"
+  ],
+
+  "terminal_utilities": {
+    "S0": 0,
+    "S1": -1,
+    "S2": 0.5,
+    "S3": 0,
+    "S4": 1,
+    "S5": 0.3
+  },
+
+  "transitions": {
+    "round_template": {
+      "S5": {
+        "HOLD": {
+          "HOLD": {"S5": 1.0},
+          "LAUNCH_1": {
+            "S4": 0.5,
+            "S5": 0.5
+          }
+        },
+        "LAUNCH_1": {
+          "HOLD": {
+            "S3": 0.6,
+            "S5": 0.4
+          },
+          "LAUNCH_1": {
+            "S2": 0.4,
+            "S3": 0.3,
+            "S4": 0.3
+          }
+        },
+        "LAUNCH_2": {
+          "HOLD": {
+            "S2": 0.7,
+            "S3": 0.2,
+            "S5": 0.1
+          },
+          "LAUNCH_1": {
+            "S0": 0.3,
+            "S2": 0.35,
+            "S3": 0.25,
+            "S4": 0.1
+          }
+        }
+      },
+      "S3": {
+        "HOLD": {
+          "HOLD": {"S3": 1.0},
+          "LAUNCH_1": {
+            "S2": 0.5,
+            "S3": 0.5
+          }
+        },
+        "LAUNCH_1": {
+          "HOLD": {
+            "S1": 0.5,
+            "S3": 0.5
+          },
+          "LAUNCH_1": {
+            "S0": 0.5,
+            "S1": 0.25,
+            "S2": 0.25
+          }
+        }
+      }
+    }
+  }
+}
+`,
+    blue: `Infoset,Strategy
+i1_1_,"0.27753191925373716,0.0,0.7224680807462629"
+i1_2_HHS5,"0.27660051759234894,0.0,0.7233994824076511"
+i1_2_HL1S5,"0.6862023466092418,0.0,0.3137976533907582"
+i1_2_L1HS3,"0.5,0.5"
+i1_2_L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_2_L1L1S3,"0.5,0.5"
+i1_2_L2HS3,"1.0,0.0"
+i1_2_L2HS5,"0.2828877465912,0.0,0.7171122534088"
+i1_2_L2L1S3,"1.0,0.0"
+i1_3_HHS5|HHS5,"0.26061233080432494,0.0,0.739387669195675"
+i1_3_HHS5|HL1S5,"0.5514899471485579,0.0,0.4485100528514419"
+i1_3_HHS5|L1HS3,"0.5,0.5"
+i1_3_HHS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_3_HHS5|L1L1S3,"0.5,0.5"
+i1_3_HHS5|L2HS3,"1.0,0.0"
+i1_3_HHS5|L2HS5,"0.27076496342711953,0.0,0.7292350365728805"
+i1_3_HHS5|L2L1S3,"1.0,0.0"
+i1_3_HL1S5|HHS5,"0.5189079447242662,0.0,0.48109205527573384"
+i1_3_HL1S5|HL1S5,"0.2597535384738875,0.0,0.7402464615261125"
+i1_3_HL1S5|L1HS3,"0.5,0.5"
+i1_3_HL1S5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_3_HL1S5|L1L1S3,"0.5,0.5"
+i1_3_HL1S5|L2HS3,"1.0,0.0"
+i1_3_HL1S5|L2HS5,"0.2764576823813685,0.0,0.7235423176186314"
+i1_3_HL1S5|L2L1S3,"1.0,0.0"
+i1_3_L1HS3|HHS3,"0.5,0.5"
+i1_3_L1HS3|HL1S3,"0.5,0.5"
+i1_3_L1HS3|L1HS3,"0.5,0.5"
+i1_3_L1HS5|HHS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_3_L1HS5|HL1S5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_3_L1HS5|L1HS3,"0.5,0.5"
+i1_3_L1HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_3_L1HS5|L1L1S3,"0.5,0.5"
+i1_3_L1HS5|L2HS3,"0.5,0.5"
+i1_3_L1HS5|L2HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_3_L1HS5|L2L1S3,"0.5,0.5"
+i1_3_L1L1S3|HHS3,"0.5,0.5"
+i1_3_L1L1S3|HL1S3,"0.5,0.5"
+i1_3_L1L1S3|L1HS3,"0.5,0.5"
+i1_3_L2HS3|HHS3,"1.0,0.0"
+i1_3_L2HS3|HL1S3,"1.0,0.0"
+i1_3_L2HS3|L1HS3,"0.5,0.5"
+i1_3_L2HS5|HHS5,"0.26942380448817815,0.0,0.7305761955118218"
+i1_3_L2HS5|HL1S5,"0.4496106465100624,0.0,0.5503893534899377"
+i1_3_L2HS5|L1HS3,"0.5,0.5"
+i1_3_L2HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_3_L2HS5|L1L1S3,"0.5,0.5"
+i1_3_L2HS5|L2HS3,"1.0,0.0"
+i1_3_L2HS5|L2HS5,"0.2621458886329278,0.0,0.7378541113670721"
+i1_3_L2HS5|L2L1S3,"1.0,0.0"
+i1_3_L2L1S3|HHS3,"1.0,0.0"
+i1_3_L2L1S3|HL1S3,"1.0,0.0"
+i1_3_L2L1S3|L1HS3,"0.5,0.5"
+i1_4_HHS5|HHS5|HHS5,"0.23349863522607503,0.0,0.7665013647739249"
+i1_4_HHS5|HHS5|HL1S5,"0.3007497867213456,0.0,0.6992502132786543"
+i1_4_HHS5|HHS5|L1HS3,"0.5,0.5"
+i1_4_HHS5|HHS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HHS5|HHS5|L1L1S3,"0.5,0.5"
+i1_4_HHS5|HHS5|L2HS3,"1.0,0.0"
+i1_4_HHS5|HHS5|L2HS5,"0.26151609820639793,0.0,0.738483901793602"
+i1_4_HHS5|HHS5|L2L1S3,"1.0,0.0"
+i1_4_HHS5|HL1S5|HHS5,"0.3737467382507717,0.0,0.6262532617492284"
+i1_4_HHS5|HL1S5|HL1S5,"0.010300998545185996,0.0,0.989699001454814"
+i1_4_HHS5|HL1S5|L1HS3,"0.5,0.5"
+i1_4_HHS5|HL1S5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HHS5|HL1S5|L1L1S3,"0.5,0.5"
+i1_4_HHS5|HL1S5|L2HS3,"1.0,0.0"
+i1_4_HHS5|HL1S5|L2HS5,"0.36311484426723395,0.0,0.636885155732766"
+i1_4_HHS5|HL1S5|L2L1S3,"1.0,0.0"
+i1_4_HHS5|L1HS3|HHS3,"0.5,0.5"
+i1_4_HHS5|L1HS3|HL1S3,"0.5,0.5"
+i1_4_HHS5|L1HS3|L1HS3,"0.5,0.5"
+i1_4_HHS5|L1HS5|HHS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HHS5|L1HS5|HL1S5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HHS5|L1HS5|L1HS3,"0.5,0.5"
+i1_4_HHS5|L1HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HHS5|L1HS5|L1L1S3,"0.5,0.5"
+i1_4_HHS5|L1HS5|L2HS3,"0.5,0.5"
+i1_4_HHS5|L1HS5|L2HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HHS5|L1HS5|L2L1S3,"0.5,0.5"
+i1_4_HHS5|L1L1S3|HHS3,"0.5,0.5"
+i1_4_HHS5|L1L1S3|HL1S3,"0.5,0.5"
+i1_4_HHS5|L1L1S3|L1HS3,"0.5,0.5"
+i1_4_HHS5|L2HS3|HHS3,"1.0,0.0"
+i1_4_HHS5|L2HS3|HL1S3,"1.0,0.0"
+i1_4_HHS5|L2HS3|L1HS3,"0.5,0.5"
+i1_4_HHS5|L2HS5|HHS5,"0.25644342632566924,0.0,0.7435565736743307"
+i1_4_HHS5|L2HS5|HL1S5,"0.24962256223240886,0.0,0.7503774377675911"
+i1_4_HHS5|L2HS5|L1HS3,"0.5,0.5"
+i1_4_HHS5|L2HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HHS5|L2HS5|L1L1S3,"0.5,0.5"
+i1_4_HHS5|L2HS5|L2HS3,"1.0,0.0"
+i1_4_HHS5|L2HS5|L2HS5,"0.2364719786954615,0.0,0.7635280213045386"
+i1_4_HHS5|L2HS5|L2L1S3,"1.0,0.0"
+i1_4_HHS5|L2L1S3|HHS3,"1.0,0.0"
+i1_4_HHS5|L2L1S3|HL1S3,"1.0,0.0"
+i1_4_HHS5|L2L1S3|L1HS3,"0.5,0.5"
+i1_4_HL1S5|HHS5|HHS5,"0.19174829660965656,0.0,0.8082517033903434"
+i1_4_HL1S5|HHS5|HL1S5,"0.7904973119128605,0.0,0.20950268808713943"
+i1_4_HL1S5|HHS5|L1HS3,"0.5,0.5"
+i1_4_HL1S5|HHS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HL1S5|HHS5|L1L1S3,"0.5,0.5"
+i1_4_HL1S5|HHS5|L2HS3,"1.0,0.0"
+i1_4_HL1S5|HHS5|L2HS5,"0.36745204928892106,0.0,0.6325479507110789"
+i1_4_HL1S5|HHS5|L2L1S3,"1.0,0.0"
+i1_4_HL1S5|HL1S5|HHS5,"0.57938820881372,0.0,0.42061179118628"
+i1_4_HL1S5|HL1S5|HL1S5,"1.0,0.0,0.0"
+i1_4_HL1S5|HL1S5|L1HS3,"0.5,0.5"
+i1_4_HL1S5|HL1S5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HL1S5|HL1S5|L1L1S3,"0.5,0.5"
+i1_4_HL1S5|HL1S5|L2HS3,"1.0,0.0"
+i1_4_HL1S5|HL1S5|L2HS5,"0.0018246149653130253,0.0,0.9981753850346871"
+i1_4_HL1S5|HL1S5|L2L1S3,"1.0,0.0"
+i1_4_HL1S5|L1HS3|HHS3,"0.5,0.5"
+i1_4_HL1S5|L1HS3|HL1S3,"0.5,0.5"
+i1_4_HL1S5|L1HS3|L1HS3,"0.5,0.5"
+i1_4_HL1S5|L1HS5|HHS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HL1S5|L1HS5|HL1S5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HL1S5|L1HS5|L1HS3,"0.5,0.5"
+i1_4_HL1S5|L1HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HL1S5|L1HS5|L1L1S3,"0.5,0.5"
+i1_4_HL1S5|L1HS5|L2HS3,"0.5,0.5"
+i1_4_HL1S5|L1HS5|L2HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HL1S5|L1HS5|L2L1S3,"0.5,0.5"
+i1_4_HL1S5|L1L1S3|HHS3,"0.5,0.5"
+i1_4_HL1S5|L1L1S3|HL1S3,"0.5,0.5"
+i1_4_HL1S5|L1L1S3|L1HS3,"0.5,0.5"
+i1_4_HL1S5|L2HS3|HHS3,"1.0,0.0"
+i1_4_HL1S5|L2HS3|HL1S3,"1.0,0.0"
+i1_4_HL1S5|L2HS3|L1HS3,"0.5,0.5"
+i1_4_HL1S5|L2HS5|HHS5,"0.4292418081411536,0.0,0.5707581918588464"
+i1_4_HL1S5|L2HS5|HL1S5,"0.04248673322193024,0.0,0.9575132667780698"
+i1_4_HL1S5|L2HS5|L1HS3,"0.5,0.5"
+i1_4_HL1S5|L2HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_HL1S5|L2HS5|L1L1S3,"0.5,0.5"
+i1_4_HL1S5|L2HS5|L2HS3,"1.0,0.0"
+i1_4_HL1S5|L2HS5|L2HS5,"0.2234761364502896,0.0,0.7765238635497104"
+i1_4_HL1S5|L2HS5|L2L1S3,"1.0,0.0"
+i1_4_HL1S5|L2L1S3|HHS3,"1.0,0.0"
+i1_4_HL1S5|L2L1S3|HL1S3,"1.0,0.0"
+i1_4_HL1S5|L2L1S3|L1HS3,"0.5,0.5"
+i1_4_L1HS3|HHS3|HHS3,"0.5,0.5"
+i1_4_L1HS3|HHS3|HL1S3,"0.5,0.5"
+i1_4_L1HS3|HHS3|L1HS3,"0.5,0.5"
+i1_4_L1HS3|HL1S3|HHS3,"0.5,0.5"
+i1_4_L1HS3|HL1S3|HL1S3,"0.5,0.5"
+i1_4_L1HS3|HL1S3|L1HS3,"0.5,0.5"
+i1_4_L1HS3|L1HS3|HHS3,"0.5,0.5"
+i1_4_L1HS3|L1HS3|HL1S3,"0.5,0.5"
+i1_4_L1HS3|L1HS3|L1HS3,"0.5,0.5"
+i1_4_L1HS5|HHS5|HHS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|HHS5|HL1S5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|HHS5|L1HS3,"0.5,0.5"
+i1_4_L1HS5|HHS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|HHS5|L1L1S3,"0.5,0.5"
+i1_4_L1HS5|HHS5|L2HS3,"0.5,0.5"
+i1_4_L1HS5|HHS5|L2HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|HHS5|L2L1S3,"0.5,0.5"
+i1_4_L1HS5|HL1S5|HHS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|HL1S5|HL1S5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|HL1S5|L1HS3,"0.5,0.5"
+i1_4_L1HS5|HL1S5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|HL1S5|L1L1S3,"0.5,0.5"
+i1_4_L1HS5|HL1S5|L2HS3,"0.5,0.5"
+i1_4_L1HS5|HL1S5|L2HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|HL1S5|L2L1S3,"0.5,0.5"
+i1_4_L1HS5|L1HS3|HHS3,"0.5,0.5"
+i1_4_L1HS5|L1HS3|HL1S3,"0.5,0.5"
+i1_4_L1HS5|L1HS3|L1HS3,"0.5,0.5"
+i1_4_L1HS5|L1HS5|HHS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|L1HS5|HL1S5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|L1HS5|L1HS3,"0.5,0.5"
+i1_4_L1HS5|L1HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|L1HS5|L1L1S3,"0.5,0.5"
+i1_4_L1HS5|L1HS5|L2HS3,"0.5,0.5"
+i1_4_L1HS5|L1HS5|L2HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|L1HS5|L2L1S3,"0.5,0.5"
+i1_4_L1HS5|L1L1S3|HHS3,"0.5,0.5"
+i1_4_L1HS5|L1L1S3|HL1S3,"0.5,0.5"
+i1_4_L1HS5|L1L1S3|L1HS3,"0.5,0.5"
+i1_4_L1HS5|L2HS3|HHS3,"0.5,0.5"
+i1_4_L1HS5|L2HS3|HL1S3,"0.5,0.5"
+i1_4_L1HS5|L2HS3|L1HS3,"0.5,0.5"
+i1_4_L1HS5|L2HS5|HHS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|L2HS5|HL1S5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|L2HS5|L1HS3,"0.5,0.5"
+i1_4_L1HS5|L2HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|L2HS5|L1L1S3,"0.5,0.5"
+i1_4_L1HS5|L2HS5|L2HS3,"0.5,0.5"
+i1_4_L1HS5|L2HS5|L2HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L1HS5|L2HS5|L2L1S3,"0.5,0.5"
+i1_4_L1HS5|L2L1S3|HHS3,"0.5,0.5"
+i1_4_L1HS5|L2L1S3|HL1S3,"0.5,0.5"
+i1_4_L1HS5|L2L1S3|L1HS3,"0.5,0.5"
+i1_4_L1L1S3|HHS3|HHS3,"0.5,0.5"
+i1_4_L1L1S3|HHS3|HL1S3,"0.5,0.5"
+i1_4_L1L1S3|HHS3|L1HS3,"0.5,0.5"
+i1_4_L1L1S3|HL1S3|HHS3,"0.5,0.5"
+i1_4_L1L1S3|HL1S3|HL1S3,"0.5,0.5"
+i1_4_L1L1S3|HL1S3|L1HS3,"0.5,0.5"
+i1_4_L1L1S3|L1HS3|HHS3,"0.5,0.5"
+i1_4_L1L1S3|L1HS3|HL1S3,"0.5,0.5"
+i1_4_L1L1S3|L1HS3|L1HS3,"0.5,0.5"
+i1_4_L2HS3|HHS3|HHS3,"1.0,0.0"
+i1_4_L2HS3|HHS3|HL1S3,"1.0,0.0"
+i1_4_L2HS3|HHS3|L1HS3,"0.5,0.5"
+i1_4_L2HS3|HL1S3|HHS3,"1.0,0.0"
+i1_4_L2HS3|HL1S3|HL1S3,"1.0,0.0"
+i1_4_L2HS3|HL1S3|L1HS3,"0.5,0.5"
+i1_4_L2HS3|L1HS3|HHS3,"0.5,0.5"
+i1_4_L2HS3|L1HS3|HL1S3,"0.5,0.5"
+i1_4_L2HS3|L1HS3|L1HS3,"0.5,0.5"
+i1_4_L2HS5|HHS5|HHS5,"0.2306692113638278,0.0,0.7693307886361722"
+i1_4_L2HS5|HHS5|HL1S5,"0.21432784784672276,0.0,0.7856721521532772"
+i1_4_L2HS5|HHS5|L1HS3,"0.5,0.5"
+i1_4_L2HS5|HHS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L2HS5|HHS5|L1L1S3,"0.5,0.5"
+i1_4_L2HS5|HHS5|L2HS3,"1.0,0.0"
+i1_4_L2HS5|HHS5|L2HS5,"0.24270699141300495,0.0,0.757293008586995"
+i1_4_L2HS5|HHS5|L2L1S3,"1.0,0.0"
+i1_4_L2HS5|HL1S5|HHS5,"0.42503573654286847,0.0,0.5749642634571316"
+i1_4_L2HS5|HL1S5|HL1S5,"0.8693409889482732,0.0,0.13065901105172673"
+i1_4_L2HS5|HL1S5|L1HS3,"0.5,0.5"
+i1_4_L2HS5|HL1S5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L2HS5|HL1S5|L1L1S3,"0.5,0.5"
+i1_4_L2HS5|HL1S5|L2HS3,"1.0,0.0"
+i1_4_L2HS5|HL1S5|L2HS5,"0.3483927984244059,0.0,0.651607201575594"
+i1_4_L2HS5|HL1S5|L2L1S3,"1.0,0.0"
+i1_4_L2HS5|L1HS3|HHS3,"0.5,0.5"
+i1_4_L2HS5|L1HS3|HL1S3,"0.5,0.5"
+i1_4_L2HS5|L1HS3|L1HS3,"0.5,0.5"
+i1_4_L2HS5|L1HS5|HHS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L2HS5|L1HS5|HL1S5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L2HS5|L1HS5|L1HS3,"0.5,0.5"
+i1_4_L2HS5|L1HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L2HS5|L1HS5|L1L1S3,"0.5,0.5"
+i1_4_L2HS5|L1HS5|L2HS3,"0.5,0.5"
+i1_4_L2HS5|L1HS5|L2HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L2HS5|L1HS5|L2L1S3,"0.5,0.5"
+i1_4_L2HS5|L1L1S3|HHS3,"0.5,0.5"
+i1_4_L2HS5|L1L1S3|HL1S3,"0.5,0.5"
+i1_4_L2HS5|L1L1S3|L1HS3,"0.5,0.5"
+i1_4_L2HS5|L2HS3|HHS3,"1.0,0.0"
+i1_4_L2HS5|L2HS3|HL1S3,"1.0,0.0"
+i1_4_L2HS5|L2HS3|L1HS3,"0.5,0.5"
+i1_4_L2HS5|L2HS5|HHS5,"0.23663370468782133,0.0,0.7633662953121787"
+i1_4_L2HS5|L2HS5|HL1S5,"0.3245068534252358,0.0,0.6754931465747643"
+i1_4_L2HS5|L2HS5|L1HS3,"0.5,0.5"
+i1_4_L2HS5|L2HS5|L1HS5,"0.3333333333333333,0.3333333333333333,0.3333333333333333"
+i1_4_L2HS5|L2HS5|L1L1S3,"0.5,0.5"
+i1_4_L2HS5|L2HS5|L2HS3,"1.0,0.0"
+i1_4_L2HS5|L2HS5|L2HS5,"0.22579013709584211,0.0,0.7742098629041578"
+i1_4_L2HS5|L2HS5|L2L1S3,"1.0,0.0"
+i1_4_L2HS5|L2L1S3|HHS3,"1.0,0.0"
+i1_4_L2HS5|L2L1S3|HL1S3,"1.0,0.0"
+i1_4_L2HS5|L2L1S3|L1HS3,"0.5,0.5"
+i1_4_L2L1S3|HHS3|HHS3,"1.0,0.0"
+i1_4_L2L1S3|HHS3|HL1S3,"1.0,0.0"
+i1_4_L2L1S3|HHS3|L1HS3,"0.5,0.5"
+i1_4_L2L1S3|HL1S3|HHS3,"1.0,0.0"
+i1_4_L2L1S3|HL1S3|HL1S3,"1.0,0.0"
+i1_4_L2L1S3|HL1S3|L1HS3,"0.5,0.5"
+i1_4_L2L1S3|L1HS3|HHS3,"0.5,0.5"
+i1_4_L2L1S3|L1HS3|HL1S3,"0.5,0.5"
+i1_4_L2L1S3|L1HS3|L1HS3,"0.5,0.5"
+`,
+    red: `Infoset,Strategy
+i2_1_,"0.9939301428828264,0.006069857117173456"
+i2_2_HHS5,"0.9821465296270734,0.017853470372926675"
+i2_2_HL1S5,"0.9823292370369076,0.017670762963092355"
+i2_2_L1HS3,"1.0,0.0"
+i2_2_L1HS5,"1.0,0.0"
+i2_2_L1L1S3,"1.0,0.0"
+i2_2_L2HS3,"1.0,0.0"
+i2_2_L2HS5,"0.9818617201708567,0.018138279829143213"
+i2_2_L2L1S3,"1.0,0.0"
+i2_3_HHS5|HHS5,"0.943399229734947,0.05660077026505291"
+i2_3_HHS5|HL1S5,"0.9633274664710335,0.036672533528966544"
+i2_3_HHS5|L1HS3,"1.0,0.0"
+i2_3_HHS5|L1HS5,"1.0,0.0"
+i2_3_HHS5|L1L1S3,"1.0,0.0"
+i2_3_HHS5|L2HS3,"1.0,0.0"
+i2_3_HHS5|L2HS5,"0.9487295449099725,0.05127045509002748"
+i2_3_HHS5|L2L1S3,"1.0,0.0"
+i2_3_HL1S5|HHS5,"0.9485579690696564,0.05144203093034356"
+i2_3_HL1S5|HL1S5,"1.0,0.0"
+i2_3_HL1S5|L1HS3,"1.0,0.0"
+i2_3_HL1S5|L1HS5,"1.0,0.0"
+i2_3_HL1S5|L1L1S3,"1.0,0.0"
+i2_3_HL1S5|L2HS3,"1.0,0.0"
+i2_3_HL1S5|L2HS5,"0.9897924990920718,0.01020750090792822"
+i2_3_HL1S5|L2L1S3,"1.0,0.0"
+i2_3_L1HS3|HHS3,"1.0,0.0"
+i2_3_L1HS3|HL1S3,"0.5,0.5"
+i2_3_L1HS3|L1HS3,"1.0,0.0"
+i2_3_L1HS5|HHS5,"1.0,0.0"
+i2_3_L1HS5|HL1S5,"0.5,0.5"
+i2_3_L1HS5|L1HS3,"1.0,0.0"
+i2_3_L1HS5|L1HS5,"1.0,0.0"
+i2_3_L1HS5|L1L1S3,"0.5,0.5"
+i2_3_L1HS5|L2HS3,"1.0,0.0"
+i2_3_L1HS5|L2HS5,"1.0,0.0"
+i2_3_L1HS5|L2L1S3,"0.5,0.5"
+i2_3_L1L1S3|HHS3,"1.0,0.0"
+i2_3_L1L1S3|HL1S3,"0.5,0.5"
+i2_3_L1L1S3|L1HS3,"1.0,0.0"
+i2_3_L2HS3|HHS3,"1.0,0.0"
+i2_3_L2HS3|HL1S3,"0.5,0.5"
+i2_3_L2HS3|L1HS3,"1.0,0.0"
+i2_3_L2HS5|HHS5,"0.9425064306922192,0.05749356930778085"
+i2_3_L2HS5|HL1S5,"0.9814918664500513,0.018508133549948843"
+i2_3_L2HS5|L1HS3,"1.0,0.0"
+i2_3_L2HS5|L1HS5,"1.0,0.0"
+i2_3_L2HS5|L1L1S3,"1.0,0.0"
+i2_3_L2HS5|L2HS3,"1.0,0.0"
+i2_3_L2HS5|L2HS5,"0.9547721483515069,0.045227851648493134"
+i2_3_L2HS5|L2L1S3,"1.0,0.0"
+i2_3_L2L1S3|HHS3,"1.0,0.0"
+i2_3_L2L1S3|HL1S3,"0.5,0.5"
+i2_3_L2L1S3|L1HS3,"1.0,0.0"
+i2_4_HHS5|HHS5|HHS5,"0.8223419763982311,0.17765802360176883"
+i2_4_HHS5|HHS5|HL1S5,"0.8731880076257051,0.12681199237429486"
+i2_4_HHS5|HHS5|L1HS3,"1.0,0.0"
+i2_4_HHS5|HHS5|L1HS5,"1.0,0.0"
+i2_4_HHS5|HHS5|L1L1S3,"1.0,0.0"
+i2_4_HHS5|HHS5|L2HS3,"1.0,0.0"
+i2_4_HHS5|HHS5|L2HS5,"0.8141079291439298,0.18589207085607012"
+i2_4_HHS5|HHS5|L2L1S3,"1.0,0.0"
+i2_4_HHS5|HL1S5|HHS5,"0.8729041331211977,0.1270958668788022"
+i2_4_HHS5|HL1S5|HL1S5,"1.0,0.0"
+i2_4_HHS5|HL1S5|L1HS3,"1.0,0.0"
+i2_4_HHS5|HL1S5|L1HS5,"1.0,0.0"
+i2_4_HHS5|HL1S5|L1L1S3,"1.0,0.0"
+i2_4_HHS5|HL1S5|L2HS3,"1.0,0.0"
+i2_4_HHS5|HL1S5|L2HS5,"0.8095434672426546,0.19045653275734542"
+i2_4_HHS5|HL1S5|L2L1S3,"1.0,0.0"
+i2_4_HHS5|L1HS3|HHS3,"1.0,0.0"
+i2_4_HHS5|L1HS3|HL1S3,"0.5,0.5"
+i2_4_HHS5|L1HS3|L1HS3,"1.0,0.0"
+i2_4_HHS5|L1HS5|HHS5,"1.0,0.0"
+i2_4_HHS5|L1HS5|HL1S5,"0.5,0.5"
+i2_4_HHS5|L1HS5|L1HS3,"1.0,0.0"
+i2_4_HHS5|L1HS5|L1HS5,"1.0,0.0"
+i2_4_HHS5|L1HS5|L1L1S3,"0.5,0.5"
+i2_4_HHS5|L1HS5|L2HS3,"1.0,0.0"
+i2_4_HHS5|L1HS5|L2HS5,"1.0,0.0"
+i2_4_HHS5|L1HS5|L2L1S3,"0.5,0.5"
+i2_4_HHS5|L1L1S3|HHS3,"1.0,0.0"
+i2_4_HHS5|L1L1S3|HL1S3,"0.5,0.5"
+i2_4_HHS5|L1L1S3|L1HS3,"1.0,0.0"
+i2_4_HHS5|L2HS3|HHS3,"1.0,0.0"
+i2_4_HHS5|L2HS3|HL1S3,"0.5,0.5"
+i2_4_HHS5|L2HS3|L1HS3,"1.0,0.0"
+i2_4_HHS5|L2HS5|HHS5,"0.820774485605559,0.17922551439444095"
+i2_4_HHS5|L2HS5|HL1S5,"0.9320660768869615,0.0679339231130384"
+i2_4_HHS5|L2HS5|L1HS3,"1.0,0.0"
+i2_4_HHS5|L2HS5|L1HS5,"1.0,0.0"
+i2_4_HHS5|L2HS5|L1L1S3,"1.0,0.0"
+i2_4_HHS5|L2HS5|L2HS3,"1.0,0.0"
+i2_4_HHS5|L2HS5|L2HS5,"0.8703343526272038,0.1296656473727962"
+i2_4_HHS5|L2HS5|L2L1S3,"1.0,0.0"
+i2_4_HHS5|L2L1S3|HHS3,"1.0,0.0"
+i2_4_HHS5|L2L1S3|HL1S3,"0.5,0.5"
+i2_4_HHS5|L2L1S3|L1HS3,"1.0,0.0"
+i2_4_HL1S5|HHS5|HHS5,"0.858419065175551,0.14158093482444903"
+i2_4_HL1S5|HHS5|HL1S5,"0.1264780180179883,0.8735219819820117"
+i2_4_HL1S5|HHS5|L1HS3,"1.0,0.0"
+i2_4_HL1S5|HHS5|L1HS5,"1.0,0.0"
+i2_4_HL1S5|HHS5|L1L1S3,"1.0,0.0"
+i2_4_HL1S5|HHS5|L2HS3,"1.0,0.0"
+i2_4_HL1S5|HHS5|L2HS5,"0.5109627236583865,0.48903727634161365"
+i2_4_HL1S5|HHS5|L2L1S3,"1.0,0.0"
+i2_4_HL1S5|HL1S5|HHS5,"1.0,0.0"
+i2_4_HL1S5|HL1S5|HL1S5,"0.5,0.5"
+i2_4_HL1S5|HL1S5|L1HS3,"1.0,0.0"
+i2_4_HL1S5|HL1S5|L1HS5,"1.0,0.0"
+i2_4_HL1S5|HL1S5|L1L1S3,"0.5,0.5"
+i2_4_HL1S5|HL1S5|L2HS3,"1.0,0.0"
+i2_4_HL1S5|HL1S5|L2HS5,"0.8923721645554333,0.1076278354445666"
+i2_4_HL1S5|HL1S5|L2L1S3,"0.5,0.5"
+i2_4_HL1S5|L1HS3|HHS3,"1.0,0.0"
+i2_4_HL1S5|L1HS3|HL1S3,"0.5,0.5"
+i2_4_HL1S5|L1HS3|L1HS3,"1.0,0.0"
+i2_4_HL1S5|L1HS5|HHS5,"1.0,0.0"
+i2_4_HL1S5|L1HS5|HL1S5,"0.5,0.5"
+i2_4_HL1S5|L1HS5|L1HS3,"1.0,0.0"
+i2_4_HL1S5|L1HS5|L1HS5,"1.0,0.0"
+i2_4_HL1S5|L1HS5|L1L1S3,"0.5,0.5"
+i2_4_HL1S5|L1HS5|L2HS3,"1.0,0.0"
+i2_4_HL1S5|L1HS5|L2HS5,"1.0,0.0"
+i2_4_HL1S5|L1HS5|L2L1S3,"0.5,0.5"
+i2_4_HL1S5|L1L1S3|HHS3,"1.0,0.0"
+i2_4_HL1S5|L1L1S3|HL1S3,"0.5,0.5"
+i2_4_HL1S5|L1L1S3|L1HS3,"1.0,0.0"
+i2_4_HL1S5|L2HS3|HHS3,"1.0,0.0"
+i2_4_HL1S5|L2HS3|HL1S3,"0.5,0.5"
+i2_4_HL1S5|L2HS3|L1HS3,"1.0,0.0"
+i2_4_HL1S5|L2HS5|HHS5,"0.9661358170275846,0.03386418297241539"
+i2_4_HL1S5|L2HS5|HL1S5,"1.0,0.0"
+i2_4_HL1S5|L2HS5|L1HS3,"1.0,0.0"
+i2_4_HL1S5|L2HS5|L1HS5,"1.0,0.0"
+i2_4_HL1S5|L2HS5|L1L1S3,"1.0,0.0"
+i2_4_HL1S5|L2HS5|L2HS3,"1.0,0.0"
+i2_4_HL1S5|L2HS5|L2HS5,"0.34209950489784935,0.6579004951021507"
+i2_4_HL1S5|L2HS5|L2L1S3,"1.0,0.0"
+i2_4_HL1S5|L2L1S3|HHS3,"1.0,0.0"
+i2_4_HL1S5|L2L1S3|HL1S3,"0.5,0.5"
+i2_4_HL1S5|L2L1S3|L1HS3,"1.0,0.0"
+i2_4_L1HS3|HHS3|HHS3,"1.0,0.0"
+i2_4_L1HS3|HHS3|HL1S3,"0.5,0.5"
+i2_4_L1HS3|HHS3|L1HS3,"1.0,0.0"
+i2_4_L1HS3|HL1S3|HHS3,"0.5,0.5"
+i2_4_L1HS3|HL1S3|HL1S3,"0.5,0.5"
+i2_4_L1HS3|HL1S3|L1HS3,"0.5,0.5"
+i2_4_L1HS3|L1HS3|HHS3,"1.0,0.0"
+i2_4_L1HS3|L1HS3|HL1S3,"0.5,0.5"
+i2_4_L1HS3|L1HS3|L1HS3,"1.0,0.0"
+i2_4_L1HS5|HHS5|HHS5,"1.0,0.0"
+i2_4_L1HS5|HHS5|HL1S5,"0.5,0.5"
+i2_4_L1HS5|HHS5|L1HS3,"1.0,0.0"
+i2_4_L1HS5|HHS5|L1HS5,"1.0,0.0"
+i2_4_L1HS5|HHS5|L1L1S3,"0.5,0.5"
+i2_4_L1HS5|HHS5|L2HS3,"1.0,0.0"
+i2_4_L1HS5|HHS5|L2HS5,"1.0,0.0"
+i2_4_L1HS5|HHS5|L2L1S3,"0.5,0.5"
+i2_4_L1HS5|HL1S5|HHS5,"0.5,0.5"
+i2_4_L1HS5|HL1S5|HL1S5,"0.5,0.5"
+i2_4_L1HS5|HL1S5|L1HS3,"0.5,0.5"
+i2_4_L1HS5|HL1S5|L1HS5,"0.5,0.5"
+i2_4_L1HS5|HL1S5|L1L1S3,"0.5,0.5"
+i2_4_L1HS5|HL1S5|L2HS3,"0.5,0.5"
+i2_4_L1HS5|HL1S5|L2HS5,"0.5,0.5"
+i2_4_L1HS5|HL1S5|L2L1S3,"0.5,0.5"
+i2_4_L1HS5|L1HS3|HHS3,"1.0,0.0"
+i2_4_L1HS5|L1HS3|HL1S3,"0.5,0.5"
+i2_4_L1HS5|L1HS3|L1HS3,"1.0,0.0"
+i2_4_L1HS5|L1HS5|HHS5,"1.0,0.0"
+i2_4_L1HS5|L1HS5|HL1S5,"0.5,0.5"
+i2_4_L1HS5|L1HS5|L1HS3,"1.0,0.0"
+i2_4_L1HS5|L1HS5|L1HS5,"1.0,0.0"
+i2_4_L1HS5|L1HS5|L1L1S3,"0.5,0.5"
+i2_4_L1HS5|L1HS5|L2HS3,"1.0,0.0"
+i2_4_L1HS5|L1HS5|L2HS5,"1.0,0.0"
+i2_4_L1HS5|L1HS5|L2L1S3,"0.5,0.5"
+i2_4_L1HS5|L1L1S3|HHS3,"0.5,0.5"
+i2_4_L1HS5|L1L1S3|HL1S3,"0.5,0.5"
+i2_4_L1HS5|L1L1S3|L1HS3,"0.5,0.5"
+i2_4_L1HS5|L2HS3|HHS3,"1.0,0.0"
+i2_4_L1HS5|L2HS3|HL1S3,"0.5,0.5"
+i2_4_L1HS5|L2HS3|L1HS3,"1.0,0.0"
+i2_4_L1HS5|L2HS5|HHS5,"1.0,0.0"
+i2_4_L1HS5|L2HS5|HL1S5,"0.5,0.5"
+i2_4_L1HS5|L2HS5|L1HS3,"1.0,0.0"
+i2_4_L1HS5|L2HS5|L1HS5,"1.0,0.0"
+i2_4_L1HS5|L2HS5|L1L1S3,"0.5,0.5"
+i2_4_L1HS5|L2HS5|L2HS3,"1.0,0.0"
+i2_4_L1HS5|L2HS5|L2HS5,"1.0,0.0"
+i2_4_L1HS5|L2HS5|L2L1S3,"0.5,0.5"
+i2_4_L1HS5|L2L1S3|HHS3,"0.5,0.5"
+i2_4_L1HS5|L2L1S3|HL1S3,"0.5,0.5"
+i2_4_L1HS5|L2L1S3|L1HS3,"0.5,0.5"
+i2_4_L1L1S3|HHS3|HHS3,"1.0,0.0"
+i2_4_L1L1S3|HHS3|HL1S3,"0.5,0.5"
+i2_4_L1L1S3|HHS3|L1HS3,"1.0,0.0"
+i2_4_L1L1S3|HL1S3|HHS3,"0.5,0.5"
+i2_4_L1L1S3|HL1S3|HL1S3,"0.5,0.5"
+i2_4_L1L1S3|HL1S3|L1HS3,"0.5,0.5"
+i2_4_L1L1S3|L1HS3|HHS3,"1.0,0.0"
+i2_4_L1L1S3|L1HS3|HL1S3,"0.5,0.5"
+i2_4_L1L1S3|L1HS3|L1HS3,"1.0,0.0"
+i2_4_L2HS3|HHS3|HHS3,"1.0,0.0"
+i2_4_L2HS3|HHS3|HL1S3,"0.5,0.5"
+i2_4_L2HS3|HHS3|L1HS3,"1.0,0.0"
+i2_4_L2HS3|HL1S3|HHS3,"0.5,0.5"
+i2_4_L2HS3|HL1S3|HL1S3,"0.5,0.5"
+i2_4_L2HS3|HL1S3|L1HS3,"0.5,0.5"
+i2_4_L2HS3|L1HS3|HHS3,"1.0,0.0"
+i2_4_L2HS3|L1HS3|HL1S3,"0.5,0.5"
+i2_4_L2HS3|L1HS3|L1HS3,"1.0,0.0"
+i2_4_L2HS5|HHS5|HHS5,"0.82229877181622,0.17770122818377998"
+i2_4_L2HS5|HHS5|HL1S5,"0.8253805184033193,0.17461948159668075"
+i2_4_L2HS5|HHS5|L1HS3,"1.0,0.0"
+i2_4_L2HS5|HHS5|L1HS5,"1.0,0.0"
+i2_4_L2HS5|HHS5|L1L1S3,"1.0,0.0"
+i2_4_L2HS5|HHS5|L2HS3,"1.0,0.0"
+i2_4_L2HS5|HHS5|L2HS5,"0.8735580261801829,0.12644197381981706"
+i2_4_L2HS5|HHS5|L2L1S3,"1.0,0.0"
+i2_4_L2HS5|HL1S5|HHS5,"0.8438276427295078,0.1561723572704921"
+i2_4_L2HS5|HL1S5|HL1S5,"0.3843321017693707,0.6156678982306294"
+i2_4_L2HS5|HL1S5|L1HS3,"1.0,0.0"
+i2_4_L2HS5|HL1S5|L1HS5,"1.0,0.0"
+i2_4_L2HS5|HL1S5|L1L1S3,"1.0,0.0"
+i2_4_L2HS5|HL1S5|L2HS3,"1.0,0.0"
+i2_4_L2HS5|HL1S5|L2HS5,"0.9345124738253714,0.06548752617462864"
+i2_4_L2HS5|HL1S5|L2L1S3,"1.0,0.0"
+i2_4_L2HS5|L1HS3|HHS3,"1.0,0.0"
+i2_4_L2HS5|L1HS3|HL1S3,"0.5,0.5"
+i2_4_L2HS5|L1HS3|L1HS3,"1.0,0.0"
+i2_4_L2HS5|L1HS5|HHS5,"1.0,0.0"
+i2_4_L2HS5|L1HS5|HL1S5,"0.5,0.5"
+i2_4_L2HS5|L1HS5|L1HS3,"1.0,0.0"
+i2_4_L2HS5|L1HS5|L1HS5,"1.0,0.0"
+i2_4_L2HS5|L1HS5|L1L1S3,"0.5,0.5"
+i2_4_L2HS5|L1HS5|L2HS3,"1.0,0.0"
+i2_4_L2HS5|L1HS5|L2HS5,"1.0,0.0"
+i2_4_L2HS5|L1HS5|L2L1S3,"0.5,0.5"
+i2_4_L2HS5|L1L1S3|HHS3,"1.0,0.0"
+i2_4_L2HS5|L1L1S3|HL1S3,"0.5,0.5"
+i2_4_L2HS5|L1L1S3|L1HS3,"1.0,0.0"
+i2_4_L2HS5|L2HS3|HHS3,"1.0,0.0"
+i2_4_L2HS5|L2HS3|HL1S3,"0.5,0.5"
+i2_4_L2HS5|L2HS3|L1HS3,"1.0,0.0"
+i2_4_L2HS5|L2HS5|HHS5,"0.8551467981830176,0.14485320181698236"
+i2_4_L2HS5|L2HS5|HL1S5,"0.5828797456327147,0.4171202543672853"
+i2_4_L2HS5|L2HS5|L1HS3,"1.0,0.0"
+i2_4_L2HS5|L2HS5|L1HS5,"1.0,0.0"
+i2_4_L2HS5|L2HS5|L1L1S3,"1.0,0.0"
+i2_4_L2HS5|L2HS5|L2HS3,"1.0,0.0"
+i2_4_L2HS5|L2HS5|L2HS5,"0.8570159460660014,0.1429840539339986"
+i2_4_L2HS5|L2HS5|L2L1S3,"1.0,0.0"
+i2_4_L2HS5|L2L1S3|HHS3,"1.0,0.0"
+i2_4_L2HS5|L2L1S3|HL1S3,"0.5,0.5"
+i2_4_L2HS5|L2L1S3|L1HS3,"1.0,0.0"
+i2_4_L2L1S3|HHS3|HHS3,"1.0,0.0"
+i2_4_L2L1S3|HHS3|HL1S3,"0.5,0.5"
+i2_4_L2L1S3|HHS3|L1HS3,"1.0,0.0"
+i2_4_L2L1S3|HL1S3|HHS3,"0.5,0.5"
+i2_4_L2L1S3|HL1S3|HL1S3,"0.5,0.5"
+i2_4_L2L1S3|HL1S3|L1HS3,"0.5,0.5"
+i2_4_L2L1S3|L1HS3|HHS3,"1.0,0.0"
+i2_4_L2L1S3|L1HS3|HL1S3,"0.5,0.5"
+i2_4_L2L1S3|L1HS3|L1HS3,"1.0,0.0"
+`
+};
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+// AUTO-RENDER START
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+// AUTO-RENDER END
+
+function handleFile(kind, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const nameEl = document.getElementById('fn-' + kind);
+  nameEl.textContent = file.name;
+  nameEl.classList.add('loaded');
+  const reader = new FileReader();
+  reader.onload = e => { 
+    rawFiles[kind] = e.target.result;
+  };
+  reader.readAsText(file);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  CSV PARSER
+// ─────────────────────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const map = new Map();
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const fields = line.split(',').map(f => f.trim());
+    const key = fields[0].trim();
+    if (!key || key.toLowerCase().startsWith('infoset')) continue;
+    const probs = [];
+    for (let i = 1; i < fields.length; i++) {
+      const clean = fields[i].replace(/"/g, '').trim();
+      if (!clean) continue;
+      for (const part of clean.split(/[\s,]+/)) {
+        const v = parseFloat(part);
+        if (!isNaN(v)) probs.push(v);
+      }
+    }
+    if (probs.length === 0) continue;
+    map.set(key, probs);
+  }
+  return map;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  INFOSET KEY BUILDER
+//  Format: i{player}_{round}_{history}
+//  History format: round1Actions|round2Actions|round3Actions...
+//  Each round: BlueActionRedAction[StateID]
+//  StateID is appended only when transition was stochastic (prob < 1.0)
+// ─────────────────────────────────────────────────────────────────────────────
+function abbrev(action) {
+  if (action === 'HOLD')     return 'H';
+  if (action === 'LAUNCH_1') return 'L1';
+  if (action === 'LAUNCH_2') return 'L2';
+  return action.replace(/_/g,'').replace('LAUNCH','L');
+}
+
+function buildInfosetKeys(player, round, actionHistory, stateId) {
+  if (!actionHistory || actionHistory.length === 0) {
+    // Root node - no history
+    return { 
+      withState: `i${player}_${round}_`, 
+      bare: `i${player}_${round}_` 
+    };
+  }
+
+  // Build history with | delimiter between rounds
+  const historyParts = [];
+  
+  for (let i = 0; i < actionHistory.length; i++) {
+    const h = actionHistory[i];
+    let roundStr = abbrev(h.ra) + abbrev(h.ba);
+    
+    // Append state ID if transition was stochastic
+    // We need to check if this specific action pair led to the next state with prob < 1.0
+    // For now, we'll include the state if it's available in the history
+    if (h.resultState && h.wasStochastic) {
+      roundStr += h.resultState;
+    }
+    
+    historyParts.push(roundStr);
+  }
+  
+  const hist = historyParts.join('|');
+  
+  // The CSV may or may not include the current state
+  const withState = `i${player}_${round}_${hist}${stateId}`;
+  const bare = `i${player}_${round}_${hist}`;
+  
+  return { withState, bare };
+}
+
+function lookupStrategy(stratMap, player, round, actionHistory, stateId) {
+  if (!stratMap) return null;
+  const { withState, bare } = buildInfosetKeys(player, round, actionHistory, stateId);
+  return stratMap.get(withState) ?? stratMap.get(bare) ?? null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  GLOBAL STATE
+// ─────────────────────────────────────────────────────────────────────────────
+let gameData     = null;
+let treeNodes    = [];
+let treeEdges    = [];
+let stratBlue     = null;
+let stratRed    = null;
+
+let treeW = 0, treeH = 0;
+let canvasW = 0, canvasH = 0;
+let tx = 0, ty = 0, ts = 1;
+let drag = { on:false, sx:0, sy:0, otx:0, oty:0 };
+
+const cv  = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  BUILD TREE (horizontal layout)
+// ─────────────────────────────────────────────────────────────────────────────
+function buildTree(data) {
+  Object.keys(_edgeColMap).forEach(k => delete _edgeColMap[k]);
+  _edgeColIdx = 0;
+
+  const termSet  = new Set(data.terminal_states);
+  const tmpl     = data.transitions.round_template;
+  const blueActs  = data.actions.BLUE;
+  const redActs = data.actions.RED;
+  const maxRound = data.meta.max_rounds;
+
+  let nodes = [], edges = [], uid = 0;
+  const layers = [];
+
+  function addNode(stateId, round, actionHistory) {
+    const id = uid++;
+    nodes.push({
+      id, stateId, round,
+      isTerminal: termSet.has(stateId),
+      actionHistory,   // array of { ra, ba } for all edges leading here
+      x: 0, y: 0
+    });
+    (layers[round] || (layers[round] = [])).push(id);
+    return id;
+  }
+
+  const rootId = addNode(data.initial_state, 0, []);
+  const queue  = [{ nodeId: rootId, stateId: data.initial_state, round: 0, history: [] }];
+
+  while (queue.length > 0) {
+    const { nodeId, stateId, round, history } = queue.shift();
+    if (round >= maxRound || termSet.has(stateId)) continue;
+
+    const stateTrans = tmpl[stateId];
+    if (!stateTrans) continue;
+
+    for (const ra of blueActs) {
+      if (!stateTrans[ra]) continue;
+      for (const ba of redActs) {
+        if (!stateTrans[ra][ba]) continue;
+        const outcomes = stateTrans[ra][ba];
+        
+        // Check if this action pair is stochastic (multiple outcomes or single outcome with prob < 1.0)
+        const outcomeEntries = Object.entries(outcomes);
+        const isStochastic = outcomeEntries.length > 1 || 
+                            (outcomeEntries.length === 1 && outcomeEntries[0][1] < 1.0);
+        
+        for (const [nextState, prob] of outcomeEntries) {
+          if (prob <= 0) continue;
+          
+          // History for the child = parent history + this action pair with result state
+          const childHistory = [...history, { 
+            ra, 
+            ba, 
+            resultState: nextState,
+            wasStochastic: isStochastic 
+          }];
+          
+          const childId = addNode(nextState, round + 1, childHistory);
+          edges.push({ 
+            fromId: nodeId, 
+            toId: childId, 
+            blueAction: ra, 
+            redAction: ba, 
+            prob
+          });
+          queue.push({ nodeId: childId, stateId: nextState, round: round + 1, history: childHistory });
+        }
+      }
+    }
+  }
+
+  return { nodes, edges, layers };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  LAYOUT - HORIZONTAL (left→right)
+// ─────────────────────────────────────────────────────────────────────────────
+function layoutTree(nodes, layers) {
+  for (let r = 0; r < layers.length; r++) {
+    const layer = layers[r] || [];
+    const count = layer.length;
+
+    layer.forEach((nodeId, i) => {
+      const node = nodes.find(n => n.id === nodeId);
+      // x increases rightward per round
+      node.x = PAD_LEFT + r * COL_GAP;
+      // y spread vertically (centeblue)
+      node.y = PAD_TOP + i * ROW_GAP - ((count - 1) * ROW_GAP) / 2;
+    });
+  }
+
+  // Shift y so min is PAD_TOP
+  const minY = Math.min(...nodes.map(n => n.y));
+  nodes.forEach(n => n.y += (PAD_TOP - minY));
+
+  treeW = Math.max(...nodes.map(n => n.x)) + PAD_LEFT  + NODE_R + 100;
+  treeH = Math.max(...nodes.map(n => n.y)) + PAD_TOP   + NODE_R + 100;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  RENDER
+// ─────────────────────────────────────────────────────────────────────────────
+function render() {
+  ctx.clearRect(0, 0, canvasW, canvasH);
+  if (!gameData || !treeNodes.length) return;
+
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.scale(ts, ts);
+
+  drawColumnGuides();
+  drawEdges();
+  drawNodes();
+
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  COLUMN GUIDES (vertical bands for each round)
+// ─────────────────────────────────────────────────────────────────────────────
+function drawColumnGuides() {
+  const rounds = [...new Set(treeNodes.map(n => n.round))].sort((a,b) => a - b);
+
+  rounds.forEach(r => {
+    const cx = PAD_LEFT + r * COL_GAP;
+
+    // Alternating band
+    ctx.fillStyle = r % 2 === 0 ? 'rgba(88,166,255,.013)' : 'rgba(255,255,255,.005)';
+    ctx.fillRect(cx - COL_GAP / 2, 0, COL_GAP, treeH + 200);
+
+    // Round label - top
+    const label = r === 0 ? 'START' : `ROUND ${r}`;
+    ctx.save();
+    ctx.font      = '600 10px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = r === 0 ? 'rgba(88,166,255,.75)' : 'rgba(125,133,144,.4)';
+    ctx.fillText(label, cx, 25);
+    ctx.restore();
+
+    // Hairline
+    ctx.strokeStyle = 'rgba(125,133,144,.07)';
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - COL_GAP / 2, 0);
+    ctx.lineTo(cx - COL_GAP / 2, treeH + 200);
+    ctx.stroke();
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  DRAW EDGES
+// ─────────────────────────────────────────────────────────────────────────────
+function drawEdges() {
+  treeEdges.forEach(edge => drawEdge(edge));
+}
+
+function drawEdge(edge) {
+  const from = treeNodes.find(n => n.id === edge.fromId);
+  const to   = treeNodes.find(n => n.id === edge.toId);
+  if (!from || !to) return;
+
+  const colour = getEdgeColour(edge.blueAction, edge.redAction);
+  const alpha  = 0.3 + edge.prob * 0.5;
+  const lw     = 1.0 + edge.prob * 2;
+
+  // Edge: right of parent → left of child (horizontal)
+  const x1 = from.x + NODE_R + 2,  y1 = from.y;
+  const x2 = to.x   - NODE_R - 2,  y2 = to.y;
+  
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+
+  // Line
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = colour;
+  ctx.lineWidth   = lw;
+
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo(mx, my, x2, y2);
+  ctx.stroke();
+
+  // Arrowhead
+  const t   = 0.9;
+  const ax  = (1-t)*(1-t)*x1 + 2*(1-t)*t*mx + t*t*x2;
+  const ay  = (1-t)*(1-t)*y1 + 2*(1-t)*t*my + t*t*y2;
+  const adx = 2*(1-t)*(mx-x1) + 2*t*(x2-mx);
+  const ady = 2*(1-t)*(my-y1) + 2*t*(y2-my);
+  const ang = Math.atan2(ady, adx);
+
+  ctx.save();
+  ctx.translate(ax, ay); 
+  ctx.rotate(ang);
+  ctx.fillStyle   = colour;
+  ctx.globalAlpha = alpha + 0.1;
+  ctx.beginPath();
+  ctx.moveTo(8, 0); 
+  ctx.lineTo(-7, -4); 
+  ctx.lineTo(-7, 4);
+  ctx.closePath(); 
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+
+  // Edge Label
+  drawEdgeLabel(mx, my, colour, edge, alpha);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  EDGE LABEL
+// ─────────────────────────────────────────────────────────────────────────────
+function drawEdgeLabel(lx, ly, colour, edge, alpha) {
+  const bS = abbrev(edge.blueAction);
+  const rS = abbrev(edge.redAction);
+  const line1 = `B:${bS} R:${rS}`;
+  const line2 = `p=${Math.round(edge.prob * 100)}%`;
+
+  const FS = 8.5;
+
+  ctx.save();
+  ctx.font = `500 ${FS}px "IBM Plex Mono", monospace`;
+  const w1 = ctx.measureText(line1).width;
+  ctx.font = `700 ${FS}px "IBM Plex Mono", monospace`;
+  const w2 = ctx.measureText(line2).width;
+
+  const boxW = Math.max(w1, w2) + 10;
+  const boxH = FS * 2 + 8;
+  const bx   = lx - boxW / 2;
+  const by   = ly - boxH / 2;
+
+  ctx.globalAlpha = Math.min(alpha + 0.15, 0.5);
+
+  // Background
+  roundRect(bx, by, boxW, boxH, 4);
+  ctx.fillStyle = '#0d1117';
+  ctx.fill();
+
+  // Border
+  ctx.strokeStyle = colour;
+  ctx.lineWidth   = 0.8;
+  ctx.globalAlpha = 0.25;
+  ctx.stroke();
+  ctx.globalAlpha = Math.min(alpha + 0.2, 0.55);
+
+  // Text line 1
+  ctx.font      = `500 ${FS}px "IBM Plex Mono", monospace`;
+  ctx.textAlign = 'center'; 
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(200,216,232,.5)';
+  ctx.fillText(line1, lx, by + boxH * 0.32);
+
+  // Text line 2
+  ctx.font      = `700 ${FS}px "IBM Plex Mono", monospace`;
+  ctx.fillStyle = colour;
+  ctx.fillText(line2, lx, by + boxH * 0.73);
+
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); 
+  ctx.lineTo(x+w-r, y); 
+  ctx.quadraticCurveTo(x+w,y, x+w,y+r);
+  ctx.lineTo(x+w, y+h-r); 
+  ctx.quadraticCurveTo(x+w,y+h, x+w-r,y+h);
+  ctx.lineTo(x+r, y+h); 
+  ctx.quadraticCurveTo(x,y+h, x,y+h-r);
+  ctx.lineTo(x, y+r); 
+  ctx.quadraticCurveTo(x,y, x+r,y);
+  ctx.closePath();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  DRAW NODES
+// ─────────────────────────────────────────────────────────────────────────────
+function drawNodes() {
+  treeNodes.forEach(node => {
+    const { x, y, isTerminal, stateId } = node;
+
+    const baseCol  = isTerminal ? '#e3b341' : '#58a6ff';
+
+    // Glow
+    const grd = ctx.createRadialGradient(x, y, NODE_R * 0.2, x, y, NODE_R * 3);
+    grd.addColorStop(0, isTerminal ? 'rgba(227,179,65,.12)' : 'rgba(88,166,255,.08)');
+    grd.addColorStop(1, 'transparent');
+    ctx.save();
+    ctx.beginPath(); 
+    ctx.arc(x, y, NODE_R * 3, 0, Math.PI * 2);
+    ctx.fillStyle = grd; 
+    ctx.fill();
+
+    // Circle fill
+    ctx.beginPath(); 
+    ctx.arc(x, y, NODE_R, 0, Math.PI * 2);
+    ctx.fillStyle = isTerminal ? 'rgba(227,179,65,.09)' : 'rgba(22,27,34,.95)';
+    ctx.fill();
+
+    // Circle border
+    ctx.strokeStyle = baseCol;
+    ctx.lineWidth   = isTerminal ? 2.5 : 1.8;
+    ctx.shadowColor = baseCol;
+    ctx.shadowBlur  = isTerminal ? 10 : 5;
+    ctx.stroke();
+    ctx.shadowBlur  = 0;
+
+    // State ID
+    ctx.font         = '700 12px "IBM Plex Mono", monospace';
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle    = isTerminal ? '#e3b341' : '#e6edf3';
+    ctx.fillText(stateId, x, y - 5);
+
+    // Sub-label
+    if (isTerminal) {
+      const u = gameData.terminal_utilities?.[stateId];
+      if (u !== undefined) {
+        const uc = u > 0 ? '#3fb950' : u < 0 ? '#58a6ff' : '#7d8590';
+        ctx.font = '600 9px "IBM Plex Mono", monospace';
+        ctx.fillStyle = uc;
+        ctx.fillText(`u=${u > 0 ? '+' : ''}${u}`, x, y + 6);
+      }
+    } else {
+      const si = gameData.states?.[stateId];
+      if (si && si.blue !== undefined) {
+        ctx.font      = '500 8px "IBM Plex Mono", monospace';
+        ctx.fillStyle = 'rgba(125,133,144,.6)';
+        ctx.fillText(`b${si.blue} r${si.red}`, x, y + 6);
+      }
+    }
+
+    ctx.globalAlpha  = 1;
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  POPULATE STRATEGY TABLE
+// ─────────────────────────────────────────────────────────────────────────────
+function populateStrategyTable() {
+  const blueTbody = document.getElementById('blue-tbody');
+  const redTbody = document.getElementById('red-tbody');
+  
+  blueTbody.innerHTML = '';
+  redTbody.innerHTML = '';
+
+  if (stratBlue) {
+    const entries = Array.from(stratBlue.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    entries.forEach(([infoset, probs]) => {
+      const row = document.createElement('tr');
+      const infosetCell = document.createElement('td');
+      infosetCell.className = 'infoset-col';
+      infosetCell.textContent = infoset;
+      infosetCell.title = infoset;
+      
+      const strategyCell = document.createElement('td');
+      strategyCell.className = 'strategy-col';
+      strategyCell.textContent = probs.map(p => (p * 100).toFixed(1) + '%').join(', ');
+      
+      row.appendChild(infosetCell);
+      row.appendChild(strategyCell);
+      blueTbody.appendChild(row);
+    });
+  } else {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 2;
+    cell.style.textAlign = 'center';
+    cell.style.color = 'var(--muted)';
+    cell.textContent = 'No strategy loaded';
+    row.appendChild(cell);
+    blueTbody.appendChild(row);
+  }
+
+  if (stratRed) {
+    const entries = Array.from(stratRed.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    entries.forEach(([infoset, probs]) => {
+      const row = document.createElement('tr');
+      const infosetCell = document.createElement('td');
+      infosetCell.className = 'infoset-col';
+      infosetCell.textContent = infoset;
+      infosetCell.title = infoset;
+      
+      const strategyCell = document.createElement('td');
+      strategyCell.className = 'strategy-col';
+      strategyCell.textContent = probs.map(p => (p * 100).toFixed(1) + '%').join(', ');
+      
+      row.appendChild(infosetCell);
+      row.appendChild(strategyCell);
+      redTbody.appendChild(row);
+    });
+  } else {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 2;
+    cell.style.textAlign = 'center';
+    cell.style.color = 'var(--muted)';
+    cell.textContent = 'No strategy loaded';
+    row.appendChild(cell);
+    redTbody.appendChild(row);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  MAIN PARSE + RENDER
+// ─────────────────────────────────────────────────────────────────────────────
+function parseRender() {
+  showError('');
+
+  try {
+    // Parse game JSON
+    const jsonText = rawFiles.json || document.getElementById('jin').value.trim();
+    if (!jsonText) { 
+      showError('No JSON loaded. Use Browse or paste below.'); 
+      return; 
+    }
+    gameData = JSON.parse(jsonText);
+
+    // Parse strategy CSVs (optional)
+    stratBlue  = rawFiles.blue  ? parseCSV(rawFiles.blue)  : null;
+    stratRed = rawFiles.red ? parseCSV(rawFiles.red) : null;
+
+    // Debug: Log loaded strategies
+    if (stratBlue) {
+      console.log('BLUE strategies loaded:', stratBlue.size, 'entries');
+      console.log('First 5 BLUE keys:', Array.from(stratBlue.keys()).slice(0, 5));
+    }
+    if (stratRed) {
+      console.log('RED strategies loaded:', stratRed.size, 'entries');
+      console.log('First 5 RED keys:', Array.from(stratRed.keys()).slice(0, 5));
+    }
+
+    // Build tree
+    const { nodes, edges, layers } = buildTree(gameData);
+
+    // Layout
+    layoutTree(nodes, layers);
+    treeNodes = nodes;
+    treeEdges = edges;
+
+    // Update sidebar metadata
+    document.getElementById('mg').textContent = gameData.meta?.game       ?? '—';
+    document.getElementById('mr').textContent = gameData.meta?.max_rounds ?? '—';
+    document.getElementById('mi').textContent = gameData.initial_state    ?? '—';
+    document.getElementById('mz').textContent = gameData.meta?.zero_sum   ? 'Yes' : 'No';
+    
+    const stratLoaded = (stratBlue ? 'BLUE ✓ ' : 'BLUE ✗ ') + (stratRed ? 'RED ✓' : 'RED ✗');
+    document.getElementById('ms').textContent = stratLoaded;
+    document.getElementById('ms').style.color = (stratBlue && stratRed) ? '#3fb950' : '#f0883e';
+
+    // Populate strategy table (for reference, accessible via toggle button)
+    populateStrategyTable();
+
+    // Hide placeholder, fit + render
+    document.getElementById('ph').style.display = 'none';
+    
+    // Show hint about hovering if strategies are loaded
+    if (stratBlue || stratRed) {
+      document.getElementById('ph').innerHTML = '<p style="color:#3fb950">Hover over nodes to see strategies →</p>';
+      document.getElementById('ph').style.display = 'flex';
+      setTimeout(() => {
+        document.getElementById('ph').style.display = 'none';
+      }, 3000);
+    }
+    
+    fitView();
+
+  } catch(e) {
+    showError('✗ ' + e.message);
+    console.error(e);
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('errmsg');
+  if (!msg) { el.style.display = 'none'; return; }
+  el.textContent   = msg;
+  el.style.display = 'block';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  UI CONTROLS
+// ─────────────────────────────────────────────────────────────────────────────
+function toggleStrategyTable() {
+  document.getElementById('strategy-table').classList.toggle('visible');
+}
+
+function togglePanel() {
+  document.getElementById('panel').classList.toggle('hidden');
+  setTimeout(() => { resizeCanvas(); fitView(); }, 230);
+}
+
+function fitView() {
+  if (!treeNodes.length) return;
+  const area = cv.parentElement;
+  canvasW = area.clientWidth; 
+  canvasH = area.clientHeight;
+  cv.width = canvasW; 
+  cv.height = canvasH;
+
+  const pad = 60;
+  ts = Math.min((canvasW - pad) / treeW, (canvasH - pad) / treeH, 1.8);
+  tx = (canvasW - treeW * ts) / 2;
+  ty = (canvasH - treeH * ts) / 2;
+  render();
+}
+
+function zoomStep(f) {
+  tx = canvasW/2 - (canvasW/2 - tx)*f;
+  ty = canvasH/2 - (canvasH/2 - ty)*f;
+  ts *= f; 
+  render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  CANVAS INTERACTIONS
+// ─────────────────────────────────────────────────────────────────────────────
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rc = cv.getBoundingClientRect();
+  const mx = e.clientX - rc.left, my = e.clientY - rc.top;
+  const f  = e.deltaY < 0 ? 1.1 : 0.91;
+  tx = mx-(mx-tx)*f; 
+  ty = my-(my-ty)*f; 
+  ts*=f; 
+  render();
+}, { passive:false });
+
+cv.addEventListener('mousedown', e => {
+  drag.on=true; 
+  drag.sx=e.clientX; 
+  drag.sy=e.clientY; 
+  drag.otx=tx; 
+  drag.oty=ty;
+});
+
+cv.addEventListener('mousemove', e => {
+  if (drag.on) { 
+    tx=drag.otx+(e.clientX-drag.sx); 
+    ty=drag.oty+(e.clientY-drag.sy); 
+    render(); 
+  }
+  else showTooltip(e);
+});
+
+cv.addEventListener('mouseup',    () => { drag.on=false; });
+cv.addEventListener('mouseleave', () => {
+  drag.on=false;
+  document.getElementById('strategy-hover').classList.remove('visible');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  HOVER STRATEGY DISPLAY - Shows in fixed top-right corner
+// ─────────────────────────────────────────────────────────────────────────────
+function showTooltip(e) {
+  const rc = cv.getBoundingClientRect();
+  const mx = (e.clientX-rc.left-tx)/ts, my = (e.clientY-rc.top-ty)/ts;
+  const hit = treeNodes.find(n => Math.hypot(n.x-mx, n.y-my) < NODE_R+5);
+  const display = document.getElementById('strategy-hover');
+
+  if (hit && gameData) {
+    // Update header
+    document.getElementById('sh-title').textContent = `Strategy: ${hit.stateId}`;
+    document.getElementById('sh-round').textContent = hit.round;
+    
+    // Update history
+    if (hit.actionHistory && hit.actionHistory.length > 0) {
+      const historyParts = hit.actionHistory.map(h => {
+        let str = `${abbrev(h.ra)}${abbrev(h.ba)}`;
+        if (h.resultState && h.wasStochastic) {
+          str += h.resultState;
+        }
+        return str;
+      });
+      document.getElementById('sh-history').textContent = historyParts.join('|');
+    } else {
+      document.getElementById('sh-history').textContent = '—';
+    }
+
+    const content = document.getElementById('sh-content');
+    
+    // Check if terminal or at max depth
+    const isAtMaxDepth = hit.round >= gameData.meta.max_rounds;
+    if (hit.isTerminal || isAtMaxDepth) {
+      let message = '<div class="sh-message">';
+      
+      if (hit.isTerminal) {
+        message += '<div class="sh-message-terminal">Terminal State</div>';
+      } else {
+        message += '<div class="sh-message-terminal">Maximum Depth Reached</div>';
+      }
+      
+      // Show utility for both terminal states and max depth states
+      const u = gameData.terminal_utilities?.[hit.stateId];
+      if (u !== undefined) {
+        const utilClass = u > 0 ? 'positive' : u < 0 ? 'negative' : 'zero';
+        message += `<div class="sh-message-utility ${utilClass}">Utility: ${u > 0 ? '+' : ''}${u}</div>`;
+      }
+      
+      message += '</div>';
+      content.innerHTML = message;
+    } else if (!stratBlue && !stratRed) {
+      // No strategies loaded
+      content.innerHTML = '<div class="sh-message">No strategies loaded<br><span style="font-size:9px;margin-top:6px;display:block;">Load strategy CSV files to see actions</span></div>';
+    } else {
+      // Show strategies as a single table
+      const roundLabel = hit.round + 1;  // CSV uses 1-indexed rounds
+      const blueActs = gameData.actions.BLUE;
+      const redActs = gameData.actions.RED;
+      
+      const blueProbs = lookupStrategy(stratBlue, 1, roundLabel, hit.actionHistory, hit.stateId);
+      const redProbs = lookupStrategy(stratRed, 2, roundLabel, hit.actionHistory, hit.stateId);
+      
+      // Debug logging
+      if (stratBlue) {
+        const keys = buildInfosetKeys(1, roundLabel, hit.actionHistory, hit.stateId);
+        console.log('BLUE lookup:', {
+          state: hit.stateId,
+          round: roundLabel,
+          actionHistory: hit.actionHistory,
+          withState: keys.withState,
+          bare: keys.bare,
+          found: blueProbs ? `Yes (${blueProbs.length} actions)` : 'No',
+          hasWithState: stratBlue.has(keys.withState),
+          hasBare: stratBlue.has(keys.bare)
+        });
+        
+        // Show what keys are actually in the strategy map for this round
+        const roundKeys = Array.from(stratBlue.keys()).filter(k => k.startsWith(`i1_${roundLabel}_`));
+        console.log(`Available BLUE keys for round ${roundLabel}:`, roundKeys.slice(0, 10));
+      }
+      if (stratRed) {
+        const keys = buildInfosetKeys(2, roundLabel, hit.actionHistory, hit.stateId);
+        console.log('RED lookup:', {
+          state: hit.stateId,
+          round: roundLabel,
+          actionHistory: hit.actionHistory,
+          withState: keys.withState,
+          bare: keys.bare,
+          found: redProbs ? `Yes (${redProbs.length} actions)` : 'No',
+          hasWithState: stratRed.has(keys.withState),
+          hasBare: stratRed.has(keys.bare)
+        });
+      }
+      
+      let html = '<table class="sh-table"><thead><tr><th>ACTION</th><th>PROB (%)</th></tr></thead><tbody>';
+      
+      let hasData = false;
+      
+      // BLUE actions
+      if (blueProbs && blueProbs.length > 0) {
+        for (let i = 0; i < Math.min(blueActs.length, blueProbs.length); i++) {
+          const action = blueActs[i];
+          const prob = blueProbs[i];
+          const probPct = (prob * 100).toFixed(1);
+          html += '<tr>';
+          html += `<td class="sh-action-blue">BLUE: ${action}</td>`;
+          html += `<td class="sh-prob">${probPct}%</td>`;
+          html += '</tr>';
+          hasData = true;
+        }
+      }
+      
+      // RED actions
+      if (redProbs && redProbs.length > 0) {
+        for (let i = 0; i < Math.min(redActs.length, redProbs.length); i++) {
+          const action = redActs[i];
+          const prob = redProbs[i];
+          const probPct = (prob * 100).toFixed(1);
+          html += '<tr>';
+          html += `<td class="sh-action-red">RED: ${action}</td>`;
+          html += `<td class="sh-prob">${probPct}%</td>`;
+          html += '</tr>';
+          hasData = true;
+        }
+      }
+      
+      html += '</tbody></table>';
+      
+      if (!hasData) {
+        content.innerHTML = '<div class="sh-message">No strategy data found for this node<br><span style="font-size:9px;margin-top:6px;display:block;">Check browser console for debug info</span></div>';
+      } else {
+        content.innerHTML = html;
+      }
+    }
+
+    display.classList.add('visible');
+  } else {
+    display.classList.remove('visible');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  RESIZE
+// ─────────────────────────────────────────────────────────────────────────────
+function resizeCanvas() {
+  const a = cv.parentElement;
+  canvasW = a.clientWidth; 
+  canvasH = a.clientHeight;
+  cv.width = canvasW; 
+  cv.height = canvasH;
+  render();
+}
+
+window.addEventListener('resize', () => { resizeCanvas(); fitView(); });
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  BOOT
+// ─────────────────────────────────────────────────────────────────────────────
+resizeCanvas();
+</script>
+</body>
+</html>

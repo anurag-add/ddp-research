@@ -1,0 +1,4618 @@
+{
+  "meta": {
+    "game": "4v4 Air Combat \u2014 Extended Missile Loadout (11 Actions)",
+    "players": [
+      "BLUE",
+      "RED"
+    ],
+    "zero_sum": true,
+    "max_rounds": 4,
+    "description": [
+      "Two-player zero-sum air combat. Each side starts with 4 aircraft.",
+      "11 actions: HOLD + 2 configs per 1-ac, 3 per 2-ac, 2 per 3-ac, 3 per 4-ac.",
+      "Multiple missile configurations per aircraft count expose genuine loadout tradeoffs.",
+      "",
+      "MISSILE TYPES (6 types, 3 weight classes):",
+      "  Heavy  (max 2 per aircraft):",
+      "    HG Heavy Guided  \u2014 dmg=7, acc=0.70  high precision, dedicated strike",
+      "    HB Heavy Blast   \u2014 dmg=8, acc=0.40  area kill, needs many to land",
+      "  Medium (max 3 per aircraft):",
+      "    MR Medium Radar  \u2014 dmg=5, acc=0.60  good accuracy, mid weight",
+      "    MS Medium Stealth\u2014 dmg=4, acc=0.65  evades AA, lower raw dmg",
+      "  Light  (max 4 per aircraft):",
+      "    SS Small Swarm   \u2014 dmg=2, acc=0.85  saturation: bonus x1.15/1.30/1.40",
+      "    SD Small Decoy   \u2014 dmg=0.5,acc=0.95 draws interceptors, minimal damage",
+      "",
+      "SATURATION BONUS (total missiles across all launched aircraft):",
+      "  total_missiles >= 12 \u2192 \u00d71.40",
+      "  total_missiles >=  8 \u2192 \u00d71.30",
+      "  total_missiles >=  4 \u2192 \u00d71.15",
+      "  total_missiles <   4 \u2192 \u00d71.00",
+      "",
+      "ACTIONS (11 total \u2014 min_aircraft key gives required fleet size):",
+      "  HOLD            : 0 ac, no launch, defensive posture  (attack=0.00)",
+      "",
+      "  \u2500\u2500 1 aircraft \u2500\u2500",
+      "  LAUNCH_1_2HG    : 1 ac \u00d7 2\u00d7HG  (precision strike)",
+      "                    eff = 2\u00d7(7\u00d70.70)\u00d71\u00d71.00 = 9.80 \u2192 attack=1.273",
+      "  LAUNCH_1_4SS    : 1 ac \u00d7 4\u00d7SS  (light swarm, small sat bonus)",
+      "                    eff = 4\u00d7(2\u00d70.85)\u00d71\u00d71.15 = 7.82 \u2192 attack=1.016",
+      "  >>> HG > SS at 1 aircraft \u2014 precision beats swarm at low counts",
+      "",
+      "  \u2500\u2500 2 aircraft \u2500\u2500",
+      "  LAUNCH_2_4HG    : 2 ac \u00d7 2\u00d7HG each  (double precision)",
+      "                    eff = 2\u00d7(7\u00d70.70)\u00d72\u00d71.15 = 22.54 \u2192 attack=2.927",
+      "  LAUNCH_2_8SS    : 2 ac \u00d7 4\u00d7SS each  (saturation swarm, \u00d71.30 bonus)",
+      "                    eff = 4\u00d7(2\u00d70.85)\u00d72\u00d71.30 = 17.68 \u2192 attack=2.296",
+      "  LAUNCH_2_MR_MS  : 2 ac \u00d7 (2\u00d7MR+1\u00d7MS) each  (balanced, stealth penetration)",
+      "                    eff = (2\u00d7(5\u00d70.60)+1\u00d7(4\u00d70.65))\u00d72\u00d71.15 = 19.78 \u2192 attack=2.569",
+      "  >>> HG > MR+MS > SS at 2 aircraft \u2014 precision still leads",
+      "  >>> MR+MS beats swarm: stealth + decent dmg makes it optimal vs AA-heavy foe",
+      "",
+      "  \u2500\u2500 3 aircraft \u2500\u2500",
+      "  LAUNCH_3_HB_MR  : 3 ac \u00d7 (1\u00d7HB+2\u00d7MR) each  (blast + radar guided)",
+      "                    eff = (1\u00d7(8\u00d70.40)+2\u00d7(5\u00d70.60))\u00d73\u00d71.30 = 35.88 \u2192 attack=4.660",
+      "  LAUNCH_3_12SS   : 3 ac \u00d7 4\u00d7SS each  (mass swarm, \u00d71.40 bonus)",
+      "                    eff = 4\u00d7(2\u00d70.85)\u00d73\u00d71.40 = 28.56 \u2192 attack=3.709",
+      "  >>> HB+MR still beats SS at 3 ac; HB area kill + MR guidance effective",
+      "  >>> But 3\u00d712SS still strong \u2014 12 missiles \u00d7 saturation is competitive",
+      "",
+      "  \u2500\u2500 4 aircraft \u2500\u2500",
+      "  LAUNCH_4_8HG    : 4 ac \u00d7 2\u00d7HG each  (precision mass)",
+      "                    eff = 2\u00d7(7\u00d70.70)\u00d74\u00d71.30 = 50.96 \u2192 attack=6.618",
+      "  LAUNCH_4_16SS   : 4 ac \u00d7 4\u00d7SS each  (maximum saturation, \u00d71.40 bonus)",
+      "                    eff = 4\u00d7(2\u00d70.85)\u00d74\u00d71.40 = 38.08 \u2192 attack=4.945",
+      "  LAUNCH_4_HB_MS  : 4 ac \u00d7 (1\u00d7HB+3\u00d7MS) each  (heavy blast + stealth)",
+      "                    eff = (1\u00d7(8\u00d70.40)+3\u00d7(4\u00d70.65))\u00d74\u00d71.40 = 61.60 \u2192 attack=8.000",
+      "  >>> HB+MS wins at 4 ac: HB punishes any concentration; MS evades AA",
+      "  >>> Precision 8\u00d7HG outperforms 16\u00d7SS \u2014 saturation plateau reached",
+      "  >>> KEY REVERSAL: SS best relative performance is at 2 ac (near-parity with HG)",
+      "",
+      "TARGET FACTOR (how exposed the defender is \u2014 rises with commitment):",
+      "  HOLD=0.35  L1_*\u22480.42  L2_*\u22480.51  L3_*\u22480.62  L4_*\u22480.72",
+      "  SS loadouts slightly lower target factor than HG at same count (more agile).",
+      "",
+      "STATE ENCODING: S{b}{r}, b=BLUE aircraft, r=RED aircraft (0-4). 25 states.",
+      "TERMINAL: |b-r|>=3 OR either side reaches 0.",
+      "UTILITY (BLUE perspective): r=0\u2192+0.25b; b=0\u2192-0.25r; |d|>=3\u2192\u00b10.375; else (b-r)/16.",
+      "",
+      "IMPORTANT \u2014 available_actions code update required:",
+      "  The standard available_actions() uses actions[:k+1] (slice by index).",
+      "  This game has multiple actions per aircraft count, so that logic is wrong.",
+      "  Use action_min_aircraft from meta to filter instead:",
+      "    p1 = [a for a in g['p1_all'] if g['action_min_ac'].get(a,0) <= nb]",
+      "  The round_template already encodes correct action subsets per state,",
+      "  so alternatively derive available actions directly from transitions.",
+      "  See code_patch section for exact change."
+    ],
+    "missile_types": {
+      "HG": {
+        "class": "heavy",
+        "dmg": 7,
+        "acc": 0.7,
+        "weight": 4.0,
+        "max_per_ac": 2
+      },
+      "HB": {
+        "class": "heavy",
+        "dmg": 8,
+        "acc": 0.4,
+        "weight": 4.0,
+        "max_per_ac": 2
+      },
+      "MR": {
+        "class": "medium",
+        "dmg": 5,
+        "acc": 0.6,
+        "weight": 2.5,
+        "max_per_ac": 3
+      },
+      "MS": {
+        "class": "medium",
+        "dmg": 4,
+        "acc": 0.65,
+        "weight": 2.5,
+        "max_per_ac": 3
+      },
+      "SS": {
+        "class": "light",
+        "dmg": 2,
+        "acc": 0.85,
+        "weight": 2.0,
+        "max_per_ac": 4
+      },
+      "SD": {
+        "class": "light",
+        "dmg": 0.5,
+        "acc": 0.95,
+        "weight": 1.0,
+        "max_per_ac": 4
+      }
+    },
+    "action_details": {
+      "HOLD": {
+        "min_aircraft": 0,
+        "aircraft_launched": 0,
+        "load_per_ac": [],
+        "attack": 0.0,
+        "target_factor": 0.35
+      },
+      "LAUNCH_1_2HG": {
+        "min_aircraft": 1,
+        "aircraft_launched": 1,
+        "load_per_ac": [
+          "2xHG"
+        ],
+        "attack": 1.273,
+        "target_factor": 0.43
+      },
+      "LAUNCH_1_4SS": {
+        "min_aircraft": 1,
+        "aircraft_launched": 1,
+        "load_per_ac": [
+          "4xSS"
+        ],
+        "attack": 1.016,
+        "target_factor": 0.42
+      },
+      "LAUNCH_2_4HG": {
+        "min_aircraft": 2,
+        "aircraft_launched": 2,
+        "load_per_ac": [
+          "2xHG",
+          "2xHG"
+        ],
+        "attack": 2.927,
+        "target_factor": 0.52
+      },
+      "LAUNCH_2_8SS": {
+        "min_aircraft": 2,
+        "aircraft_launched": 2,
+        "load_per_ac": [
+          "4xSS",
+          "4xSS"
+        ],
+        "attack": 2.296,
+        "target_factor": 0.51,
+        "saturation_missiles": 8
+      },
+      "LAUNCH_2_MR_MS": {
+        "min_aircraft": 2,
+        "aircraft_launched": 2,
+        "load_per_ac": [
+          "2xMR+1xMS",
+          "2xMR+1xMS"
+        ],
+        "attack": 2.569,
+        "target_factor": 0.51
+      },
+      "LAUNCH_3_HB_MR": {
+        "min_aircraft": 3,
+        "aircraft_launched": 3,
+        "load_per_ac": [
+          "1xHB+2xMR",
+          "1xHB+2xMR",
+          "1xHB+2xMR"
+        ],
+        "attack": 4.66,
+        "target_factor": 0.63
+      },
+      "LAUNCH_3_12SS": {
+        "min_aircraft": 3,
+        "aircraft_launched": 3,
+        "load_per_ac": [
+          "4xSS",
+          "4xSS",
+          "4xSS"
+        ],
+        "attack": 3.709,
+        "target_factor": 0.61,
+        "saturation_missiles": 12
+      },
+      "LAUNCH_4_8HG": {
+        "min_aircraft": 4,
+        "aircraft_launched": 4,
+        "load_per_ac": [
+          "2xHG",
+          "2xHG",
+          "2xHG",
+          "2xHG"
+        ],
+        "attack": 6.618,
+        "target_factor": 0.71
+      },
+      "LAUNCH_4_16SS": {
+        "min_aircraft": 4,
+        "aircraft_launched": 4,
+        "load_per_ac": [
+          "4xSS",
+          "4xSS",
+          "4xSS",
+          "4xSS"
+        ],
+        "attack": 4.945,
+        "target_factor": 0.7,
+        "saturation_missiles": 16
+      },
+      "LAUNCH_4_HB_MS": {
+        "min_aircraft": 4,
+        "aircraft_launched": 4,
+        "load_per_ac": [
+          "1xHB+3xMS",
+          "1xHB+3xMS",
+          "1xHB+3xMS",
+          "1xHB+3xMS"
+        ],
+        "attack": 8.0,
+        "target_factor": 0.74
+      }
+    },
+    "action_min_aircraft": {
+      "HOLD": 0,
+      "LAUNCH_1_2HG": 1,
+      "LAUNCH_1_4SS": 1,
+      "LAUNCH_2_4HG": 2,
+      "LAUNCH_2_8SS": 2,
+      "LAUNCH_2_MR_MS": 2,
+      "LAUNCH_3_HB_MR": 3,
+      "LAUNCH_3_12SS": 3,
+      "LAUNCH_4_8HG": 4,
+      "LAUNCH_4_16SS": 4,
+      "LAUNCH_4_HB_MS": 4
+    },
+    "tradeoff_summary": {
+      "1_aircraft": "HG(1.273) > SS(1.016): precision wins at low force",
+      "2_aircraft": "HG(2.927) > MR+MS(2.569) > SS(2.296): SS narrowing gap via saturation; MR+MS best vs AA-heavy",
+      "3_aircraft": "HB+MR(4.660) > SS(3.709): blast+radar effective; swarm plateau starting",
+      "4_aircraft": "HB+MS(8.000) > HG(6.618) > SS(4.945): mixed wins; HG strong; SS swarm plateaus",
+      "key_insight": "SS is most competitive at 2 aircraft (relative to HG); becomes weakest at 4. HB+MS stealth mixed dominates at full strength."
+    },
+    "code_patch": {
+      "file": "backward_induction_spne.py",
+      "function": "available_actions",
+      "reason": "Old code uses actions[:k+1] slice which breaks when multiple actions share the same min_aircraft count",
+      "replace_with": [
+        "def available_actions(state: str, g: dict):",
+        "    nb, nr = g['state_map'][state]",
+        "    min_ac = g.get('action_min_ac', {})",
+        "    if min_ac:",
+        "        p1 = [a for a in g['p1_all'] if min_ac.get(a, 0) <= nb]",
+        "        p2 = [a for a in g['p2_all'] if min_ac.get(a, 0) <= nr]",
+        "        return p1, p2",
+        "    p1 = g['p1_all'][:nb+1] if nb < len(g['p1_all']) else g['p1_all']",
+        "    p2 = g['p2_all'][:nr+1] if nr < len(g['p2_all']) else g['p2_all']",
+        "    return p1, p2"
+      ],
+      "also_update_parse_game": "Add:  action_min_ac = data.get('action_min_aircraft', {})  and return it in dict"
+    }
+  },
+  "actions": {
+    "BLUE": [
+      "HOLD",
+      "LAUNCH_1_2HG",
+      "LAUNCH_1_4SS",
+      "LAUNCH_2_4HG",
+      "LAUNCH_2_8SS",
+      "LAUNCH_2_MR_MS",
+      "LAUNCH_3_HB_MR",
+      "LAUNCH_3_12SS",
+      "LAUNCH_4_8HG",
+      "LAUNCH_4_16SS",
+      "LAUNCH_4_HB_MS"
+    ],
+    "RED": [
+      "HOLD",
+      "LAUNCH_1_2HG",
+      "LAUNCH_1_4SS",
+      "LAUNCH_2_4HG",
+      "LAUNCH_2_8SS",
+      "LAUNCH_2_MR_MS",
+      "LAUNCH_3_HB_MR",
+      "LAUNCH_3_12SS",
+      "LAUNCH_4_8HG",
+      "LAUNCH_4_16SS",
+      "LAUNCH_4_HB_MS"
+    ]
+  },
+  "states": {
+    "S00": {
+      "blue": 0,
+      "red": 0
+    },
+    "S01": {
+      "blue": 0,
+      "red": 1
+    },
+    "S02": {
+      "blue": 0,
+      "red": 2
+    },
+    "S03": {
+      "blue": 0,
+      "red": 3
+    },
+    "S04": {
+      "blue": 0,
+      "red": 4
+    },
+    "S10": {
+      "blue": 1,
+      "red": 0
+    },
+    "S11": {
+      "blue": 1,
+      "red": 1
+    },
+    "S12": {
+      "blue": 1,
+      "red": 2
+    },
+    "S13": {
+      "blue": 1,
+      "red": 3
+    },
+    "S14": {
+      "blue": 1,
+      "red": 4
+    },
+    "S20": {
+      "blue": 2,
+      "red": 0
+    },
+    "S21": {
+      "blue": 2,
+      "red": 1
+    },
+    "S22": {
+      "blue": 2,
+      "red": 2
+    },
+    "S23": {
+      "blue": 2,
+      "red": 3
+    },
+    "S24": {
+      "blue": 2,
+      "red": 4
+    },
+    "S30": {
+      "blue": 3,
+      "red": 0
+    },
+    "S31": {
+      "blue": 3,
+      "red": 1
+    },
+    "S32": {
+      "blue": 3,
+      "red": 2
+    },
+    "S33": {
+      "blue": 3,
+      "red": 3
+    },
+    "S34": {
+      "blue": 3,
+      "red": 4
+    },
+    "S40": {
+      "blue": 4,
+      "red": 0
+    },
+    "S41": {
+      "blue": 4,
+      "red": 1
+    },
+    "S42": {
+      "blue": 4,
+      "red": 2
+    },
+    "S43": {
+      "blue": 4,
+      "red": 3
+    },
+    "S44": {
+      "blue": 4,
+      "red": 4
+    }
+  },
+  "initial_state": "S44",
+  "terminal_states": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S10",
+    "S14",
+    "S20",
+    "S30",
+    "S40",
+    "S41"
+  ],
+  "terminal_utilities": {
+    "S00": 0.0,
+    "S01": -0.25,
+    "S02": -0.5,
+    "S03": -0.75,
+    "S04": -1.0,
+    "S10": 0.25,
+    "S11": 0.0,
+    "S12": -0.0625,
+    "S13": -0.125,
+    "S14": -0.375,
+    "S20": 0.5,
+    "S21": 0.0625,
+    "S22": 0.0,
+    "S23": -0.0625,
+    "S24": -0.125,
+    "S30": 0.75,
+    "S31": 0.125,
+    "S32": 0.0625,
+    "S33": 0.0,
+    "S34": -0.0625,
+    "S40": 1.0,
+    "S41": 0.375,
+    "S42": 0.125,
+    "S43": 0.0625,
+    "S44": 0.0
+  },
+  "transitions": {
+    "round_template": {
+      "S11": {
+        "HOLD": {
+          "HOLD": {
+            "S11": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S11": 0.8129,
+            "S01": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S11": 0.8506,
+            "S01": 0.1494
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S11": 0.8129,
+            "S10": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S11": 0.5931,
+            "S10": 0.177,
+            "S01": 0.177,
+            "S00": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S11": 0.6331,
+            "S10": 0.1834,
+            "S01": 0.1423,
+            "S00": 0.0412
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S11": 0.8506,
+            "S10": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S11": 0.6331,
+            "S10": 0.1423,
+            "S01": 0.1834,
+            "S00": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S11": 0.6737,
+            "S10": 0.1471,
+            "S01": 0.1471,
+            "S00": 0.0321
+          }
+        }
+      },
+      "S12": {
+        "HOLD": {
+          "HOLD": {
+            "S12": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S12": 0.8129,
+            "S02": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S12": 0.8506,
+            "S02": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S12": 0.5697,
+            "S02": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S12": 0.6625,
+            "S02": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S12": 0.6224,
+            "S02": 0.3776
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S12": 0.8129,
+            "S11": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S12": 0.5931,
+            "S11": 0.177,
+            "S02": 0.177,
+            "S01": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S12": 0.6331,
+            "S11": 0.1834,
+            "S02": 0.1423,
+            "S01": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S12": 0.3403,
+            "S11": 0.1311,
+            "S02": 0.3816,
+            "S01": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S12": 0.4257,
+            "S11": 0.1596,
+            "S02": 0.3016,
+            "S01": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S12": 0.3899,
+            "S11": 0.1462,
+            "S02": 0.3374,
+            "S01": 0.1265
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S12": 0.8506,
+            "S11": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S12": 0.6331,
+            "S11": 0.1423,
+            "S02": 0.1834,
+            "S01": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S12": 0.6737,
+            "S11": 0.1471,
+            "S02": 0.1471,
+            "S01": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S12": 0.3764,
+            "S11": 0.1073,
+            "S02": 0.4017,
+            "S01": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S12": 0.4655,
+            "S11": 0.1295,
+            "S02": 0.3169,
+            "S01": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S12": 0.4279,
+            "S11": 0.119,
+            "S02": 0.3545,
+            "S01": 0.0986
+          }
+        }
+      },
+      "S13": {
+        "HOLD": {
+          "HOLD": {
+            "S13": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S13": 0.8129,
+            "S03": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S13": 0.8506,
+            "S03": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S13": 0.5697,
+            "S03": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S13": 0.6625,
+            "S03": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S13": 0.6224,
+            "S03": 0.3776
+          },
+          "LAUNCH_3_HB_MR": {
+            "S13": 0.315,
+            "S03": 0.685
+          },
+          "LAUNCH_3_12SS": {
+            "S13": 0.4548,
+            "S03": 0.5452
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S13": 0.8129,
+            "S12": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S13": 0.5931,
+            "S12": 0.177,
+            "S03": 0.177,
+            "S02": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S13": 0.6331,
+            "S12": 0.1834,
+            "S03": 0.1423,
+            "S02": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S13": 0.3403,
+            "S12": 0.1311,
+            "S03": 0.3816,
+            "S02": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S13": 0.4257,
+            "S12": 0.1596,
+            "S03": 0.3016,
+            "S02": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S13": 0.3899,
+            "S12": 0.1462,
+            "S03": 0.3374,
+            "S02": 0.1265
+          },
+          "LAUNCH_3_HB_MR": {
+            "S13": 0.105,
+            "S12": 0.0534,
+            "S03": 0.5581,
+            "S02": 0.2835
+          },
+          "LAUNCH_3_12SS": {
+            "S13": 0.2225,
+            "S12": 0.1077,
+            "S03": 0.4513,
+            "S02": 0.2185
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S13": 0.8506,
+            "S12": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S13": 0.6331,
+            "S12": 0.1423,
+            "S03": 0.1834,
+            "S02": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S13": 0.6737,
+            "S12": 0.1471,
+            "S03": 0.1471,
+            "S02": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S13": 0.3764,
+            "S12": 0.1073,
+            "S03": 0.4017,
+            "S02": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S13": 0.4655,
+            "S12": 0.1295,
+            "S03": 0.3169,
+            "S02": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S13": 0.4279,
+            "S12": 0.119,
+            "S03": 0.3545,
+            "S02": 0.0986
+          },
+          "LAUNCH_3_HB_MR": {
+            "S13": 0.1301,
+            "S12": 0.0478,
+            "S03": 0.6011,
+            "S02": 0.221
+          },
+          "LAUNCH_3_12SS": {
+            "S13": 0.2557,
+            "S12": 0.09,
+            "S03": 0.484,
+            "S02": 0.1703
+          }
+        }
+      },
+      "S21": {
+        "HOLD": {
+          "HOLD": {
+            "S21": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S21": 0.8129,
+            "S11": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S21": 0.8506,
+            "S11": 0.1494
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S21": 0.8129,
+            "S20": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S21": 0.5931,
+            "S20": 0.177,
+            "S11": 0.177,
+            "S10": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S21": 0.6331,
+            "S20": 0.1834,
+            "S11": 0.1423,
+            "S10": 0.0412
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S21": 0.8506,
+            "S20": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S21": 0.6331,
+            "S20": 0.1423,
+            "S11": 0.1834,
+            "S10": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S21": 0.6737,
+            "S20": 0.1471,
+            "S11": 0.1471,
+            "S10": 0.0321
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S21": 0.5697,
+            "S20": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S21": 0.3403,
+            "S20": 0.3816,
+            "S11": 0.1311,
+            "S10": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S21": 0.3764,
+            "S20": 0.4017,
+            "S11": 0.1073,
+            "S10": 0.1146
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S21": 0.6625,
+            "S20": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S21": 0.4257,
+            "S20": 0.3016,
+            "S11": 0.1596,
+            "S10": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S21": 0.4655,
+            "S20": 0.3169,
+            "S11": 0.1295,
+            "S10": 0.0881
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S21": 0.6224,
+            "S20": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S21": 0.3899,
+            "S20": 0.3374,
+            "S11": 0.1462,
+            "S10": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S21": 0.4279,
+            "S20": 0.3545,
+            "S11": 0.119,
+            "S10": 0.0986
+          }
+        }
+      },
+      "S22": {
+        "HOLD": {
+          "HOLD": {
+            "S22": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S22": 0.8129,
+            "S12": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S22": 0.8506,
+            "S12": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S22": 0.5697,
+            "S12": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S22": 0.6625,
+            "S12": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S22": 0.6224,
+            "S12": 0.3776
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S22": 0.8129,
+            "S21": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S22": 0.5931,
+            "S21": 0.177,
+            "S12": 0.177,
+            "S11": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S22": 0.6331,
+            "S21": 0.1834,
+            "S12": 0.1423,
+            "S11": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S22": 0.3403,
+            "S21": 0.1311,
+            "S12": 0.3816,
+            "S11": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S22": 0.4257,
+            "S21": 0.1596,
+            "S12": 0.3016,
+            "S11": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S22": 0.3899,
+            "S21": 0.1462,
+            "S12": 0.3374,
+            "S11": 0.1265
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S22": 0.8506,
+            "S21": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S22": 0.6331,
+            "S21": 0.1423,
+            "S12": 0.1834,
+            "S11": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S22": 0.6737,
+            "S21": 0.1471,
+            "S12": 0.1471,
+            "S11": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S22": 0.3764,
+            "S21": 0.1073,
+            "S12": 0.4017,
+            "S11": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S22": 0.4655,
+            "S21": 0.1295,
+            "S12": 0.3169,
+            "S11": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S22": 0.4279,
+            "S21": 0.119,
+            "S12": 0.3545,
+            "S11": 0.0986
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S22": 0.5697,
+            "S21": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S22": 0.3403,
+            "S21": 0.3816,
+            "S12": 0.1311,
+            "S11": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S22": 0.3764,
+            "S21": 0.4017,
+            "S12": 0.1073,
+            "S11": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S22": 0.1301,
+            "S21": 0.2306,
+            "S12": 0.2306,
+            "S11": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S22": 0.186,
+            "S21": 0.3126,
+            "S12": 0.1871,
+            "S11": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S22": 0.1637,
+            "S21": 0.2752,
+            "S12": 0.2093,
+            "S11": 0.3518
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S22": 0.6625,
+            "S21": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S22": 0.4257,
+            "S21": 0.3016,
+            "S12": 0.1596,
+            "S11": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S22": 0.4655,
+            "S21": 0.3169,
+            "S12": 0.1295,
+            "S11": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S22": 0.186,
+            "S21": 0.1871,
+            "S12": 0.3126,
+            "S11": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S22": 0.2583,
+            "S21": 0.2499,
+            "S12": 0.2499,
+            "S11": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S22": 0.2285,
+            "S21": 0.2212,
+            "S12": 0.2797,
+            "S11": 0.2706
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S22": 0.6224,
+            "S21": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S22": 0.3899,
+            "S21": 0.3374,
+            "S12": 0.1462,
+            "S11": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S22": 0.4279,
+            "S21": 0.3545,
+            "S12": 0.119,
+            "S11": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S22": 0.1637,
+            "S21": 0.2093,
+            "S12": 0.2752,
+            "S11": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S22": 0.2285,
+            "S21": 0.2797,
+            "S12": 0.2212,
+            "S11": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S22": 0.2022,
+            "S21": 0.2475,
+            "S12": 0.2475,
+            "S11": 0.3028
+          }
+        }
+      },
+      "S23": {
+        "HOLD": {
+          "HOLD": {
+            "S23": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S23": 0.8129,
+            "S13": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S23": 0.8506,
+            "S13": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S23": 0.5697,
+            "S13": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S23": 0.6625,
+            "S13": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S23": 0.6224,
+            "S13": 0.3776
+          },
+          "LAUNCH_3_HB_MR": {
+            "S23": 0.315,
+            "S13": 0.685
+          },
+          "LAUNCH_3_12SS": {
+            "S23": 0.4548,
+            "S13": 0.5452
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S23": 0.8129,
+            "S22": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S23": 0.5931,
+            "S22": 0.177,
+            "S13": 0.177,
+            "S12": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S23": 0.6331,
+            "S22": 0.1834,
+            "S13": 0.1423,
+            "S12": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S23": 0.3403,
+            "S22": 0.1311,
+            "S13": 0.3816,
+            "S12": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S23": 0.4257,
+            "S22": 0.1596,
+            "S13": 0.3016,
+            "S12": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S23": 0.3899,
+            "S22": 0.1462,
+            "S13": 0.3374,
+            "S12": 0.1265
+          },
+          "LAUNCH_3_HB_MR": {
+            "S23": 0.105,
+            "S22": 0.0534,
+            "S13": 0.5581,
+            "S12": 0.2835
+          },
+          "LAUNCH_3_12SS": {
+            "S23": 0.2225,
+            "S22": 0.1077,
+            "S13": 0.4513,
+            "S12": 0.2185
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S23": 0.8506,
+            "S22": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S23": 0.6331,
+            "S22": 0.1423,
+            "S13": 0.1834,
+            "S12": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S23": 0.6737,
+            "S22": 0.1471,
+            "S13": 0.1471,
+            "S12": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S23": 0.3764,
+            "S22": 0.1073,
+            "S13": 0.4017,
+            "S12": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S23": 0.4655,
+            "S22": 0.1295,
+            "S13": 0.3169,
+            "S12": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S23": 0.4279,
+            "S22": 0.119,
+            "S13": 0.3545,
+            "S12": 0.0986
+          },
+          "LAUNCH_3_HB_MR": {
+            "S23": 0.1301,
+            "S22": 0.0478,
+            "S13": 0.6011,
+            "S12": 0.221
+          },
+          "LAUNCH_3_12SS": {
+            "S23": 0.2557,
+            "S22": 0.09,
+            "S13": 0.484,
+            "S12": 0.1703
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S23": 0.5697,
+            "S22": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S23": 0.3403,
+            "S22": 0.3816,
+            "S13": 0.1311,
+            "S12": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S23": 0.3764,
+            "S22": 0.4017,
+            "S13": 0.1073,
+            "S12": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S23": 0.1301,
+            "S22": 0.2306,
+            "S13": 0.2306,
+            "S12": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S23": 0.186,
+            "S22": 0.3126,
+            "S13": 0.1871,
+            "S12": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S23": 0.1637,
+            "S22": 0.2752,
+            "S13": 0.2093,
+            "S12": 0.3518
+          },
+          "LAUNCH_3_HB_MR": {
+            "S13": 0.2215,
+            "S12": 0.7608,
+            "S03": 0.004,
+            "S02": 0.0137
+          },
+          "LAUNCH_3_12SS": {
+            "S23": 0.0475,
+            "S22": 0.1424,
+            "S13": 0.2026,
+            "S12": 0.6075
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S23": 0.6625,
+            "S22": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S23": 0.4257,
+            "S22": 0.3016,
+            "S13": 0.1596,
+            "S12": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S23": 0.4655,
+            "S22": 0.3169,
+            "S13": 0.1295,
+            "S12": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S23": 0.186,
+            "S22": 0.1871,
+            "S13": 0.3126,
+            "S12": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S23": 0.2583,
+            "S22": 0.2499,
+            "S13": 0.2499,
+            "S12": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S23": 0.2285,
+            "S22": 0.2212,
+            "S13": 0.2797,
+            "S12": 0.2706
+          },
+          "LAUNCH_3_HB_MR": {
+            "S23": 0.0007,
+            "S22": 0.0011,
+            "S13": 0.3918,
+            "S12": 0.6064
+          },
+          "LAUNCH_3_12SS": {
+            "S23": 0.0846,
+            "S22": 0.1209,
+            "S13": 0.3271,
+            "S12": 0.4674
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S23": 0.6224,
+            "S22": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S23": 0.3899,
+            "S22": 0.3374,
+            "S13": 0.1462,
+            "S12": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S23": 0.4279,
+            "S22": 0.3545,
+            "S13": 0.119,
+            "S12": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S23": 0.1637,
+            "S22": 0.2093,
+            "S13": 0.2752,
+            "S12": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S23": 0.2285,
+            "S22": 0.2797,
+            "S13": 0.2212,
+            "S12": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S23": 0.2022,
+            "S22": 0.2475,
+            "S13": 0.2475,
+            "S12": 0.3028
+          },
+          "LAUNCH_3_HB_MR": {
+            "S23": 0.0006,
+            "S22": 0.0012,
+            "S13": 0.3197,
+            "S12": 0.6785
+          },
+          "LAUNCH_3_12SS": {
+            "S23": 0.0703,
+            "S22": 0.1353,
+            "S13": 0.2716,
+            "S12": 0.5228
+          }
+        }
+      },
+      "S24": {
+        "HOLD": {
+          "HOLD": {
+            "S24": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S24": 0.8129,
+            "S14": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S24": 0.8506,
+            "S14": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S24": 0.5697,
+            "S14": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S24": 0.6625,
+            "S14": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S24": 0.6224,
+            "S14": 0.3776
+          },
+          "LAUNCH_3_HB_MR": {
+            "S24": 0.315,
+            "S14": 0.685
+          },
+          "LAUNCH_3_12SS": {
+            "S24": 0.4548,
+            "S14": 0.5452
+          },
+          "LAUNCH_4_8HG": {
+            "S24": 0.0272,
+            "S14": 0.9728
+          },
+          "LAUNCH_4_16SS": {
+            "S24": 0.2731,
+            "S14": 0.7269
+          },
+          "LAUNCH_4_HB_MS": {
+            "S14": 0.824,
+            "S04": 0.176
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S24": 0.8129,
+            "S23": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S24": 0.5931,
+            "S23": 0.177,
+            "S14": 0.177,
+            "S13": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S24": 0.6331,
+            "S23": 0.1834,
+            "S14": 0.1423,
+            "S13": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S24": 0.3403,
+            "S23": 0.1311,
+            "S14": 0.3816,
+            "S13": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S24": 0.4257,
+            "S23": 0.1596,
+            "S14": 0.3016,
+            "S13": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S24": 0.3899,
+            "S23": 0.1462,
+            "S14": 0.3374,
+            "S13": 0.1265
+          },
+          "LAUNCH_3_HB_MR": {
+            "S24": 0.105,
+            "S23": 0.0534,
+            "S14": 0.5581,
+            "S13": 0.2835
+          },
+          "LAUNCH_3_12SS": {
+            "S24": 0.2225,
+            "S23": 0.1077,
+            "S14": 0.4513,
+            "S13": 0.2185
+          },
+          "LAUNCH_4_8HG": {
+            "S14": 0.4993,
+            "S13": 0.3055,
+            "S04": 0.1211,
+            "S03": 0.0741
+          },
+          "LAUNCH_4_16SS": {
+            "S24": 0.0669,
+            "S23": 0.04,
+            "S14": 0.5589,
+            "S13": 0.3342
+          },
+          "LAUNCH_4_HB_MS": {
+            "S14": 0.3355,
+            "S13": 0.2197,
+            "S04": 0.2688,
+            "S03": 0.176
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S24": 0.8506,
+            "S23": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S24": 0.6331,
+            "S23": 0.1423,
+            "S14": 0.1834,
+            "S13": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S24": 0.6737,
+            "S23": 0.1471,
+            "S14": 0.1471,
+            "S13": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S24": 0.3764,
+            "S23": 0.1073,
+            "S14": 0.4017,
+            "S13": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S24": 0.4655,
+            "S23": 0.1295,
+            "S14": 0.3169,
+            "S13": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S24": 0.4279,
+            "S23": 0.119,
+            "S14": 0.3545,
+            "S13": 0.0986
+          },
+          "LAUNCH_3_HB_MR": {
+            "S24": 0.1301,
+            "S23": 0.0478,
+            "S14": 0.6011,
+            "S13": 0.221
+          },
+          "LAUNCH_3_12SS": {
+            "S24": 0.2557,
+            "S23": 0.09,
+            "S14": 0.484,
+            "S13": 0.1703
+          },
+          "LAUNCH_4_8HG": {
+            "S14": 0.5804,
+            "S13": 0.2522,
+            "S04": 0.1167,
+            "S03": 0.0507
+          },
+          "LAUNCH_4_16SS": {
+            "S24": 0.0896,
+            "S23": 0.0381,
+            "S14": 0.6117,
+            "S13": 0.2606
+          },
+          "LAUNCH_4_HB_MS": {
+            "S14": 0.4029,
+            "S13": 0.1859,
+            "S04": 0.2814,
+            "S03": 0.1298
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S24": 0.5697,
+            "S23": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S24": 0.3403,
+            "S23": 0.3816,
+            "S14": 0.1311,
+            "S13": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S24": 0.3764,
+            "S23": 0.4017,
+            "S14": 0.1073,
+            "S13": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S24": 0.1301,
+            "S23": 0.2306,
+            "S14": 0.2306,
+            "S13": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S24": 0.186,
+            "S23": 0.3126,
+            "S14": 0.1871,
+            "S13": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S24": 0.1637,
+            "S23": 0.2752,
+            "S14": 0.2093,
+            "S13": 0.3518
+          },
+          "LAUNCH_3_HB_MR": {
+            "S14": 0.2215,
+            "S13": 0.7608,
+            "S04": 0.004,
+            "S03": 0.0137
+          },
+          "LAUNCH_3_12SS": {
+            "S24": 0.0475,
+            "S23": 0.1424,
+            "S14": 0.2026,
+            "S13": 0.6075
+          },
+          "LAUNCH_4_8HG": {
+            "S14": 0.0705,
+            "S13": 0.4842,
+            "S04": 0.0566,
+            "S03": 0.3887
+          },
+          "LAUNCH_4_16SS": {
+            "S14": 0.1283,
+            "S13": 0.7917,
+            "S04": 0.0112,
+            "S03": 0.0688
+          },
+          "LAUNCH_4_HB_MS": {
+            "S14": 0.0228,
+            "S13": 0.23,
+            "S04": 0.0675,
+            "S03": 0.6797
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S24": 0.6625,
+            "S23": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S24": 0.4257,
+            "S23": 0.3016,
+            "S14": 0.1596,
+            "S13": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S24": 0.4655,
+            "S23": 0.3169,
+            "S14": 0.1295,
+            "S13": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S24": 0.186,
+            "S23": 0.1871,
+            "S14": 0.3126,
+            "S13": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S24": 0.2583,
+            "S23": 0.2499,
+            "S14": 0.2499,
+            "S13": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S24": 0.2285,
+            "S23": 0.2212,
+            "S14": 0.2797,
+            "S13": 0.2706
+          },
+          "LAUNCH_3_HB_MR": {
+            "S24": 0.0007,
+            "S23": 0.0011,
+            "S14": 0.3918,
+            "S13": 0.6064
+          },
+          "LAUNCH_3_12SS": {
+            "S24": 0.0846,
+            "S23": 0.1209,
+            "S14": 0.3271,
+            "S13": 0.4674
+          },
+          "LAUNCH_4_8HG": {
+            "S14": 0.1837,
+            "S13": 0.3987,
+            "S04": 0.1317,
+            "S03": 0.2859
+          },
+          "LAUNCH_4_16SS": {
+            "S14": 0.3057,
+            "S13": 0.6351,
+            "S04": 0.0192,
+            "S03": 0.04
+          },
+          "LAUNCH_4_HB_MS": {
+            "S14": 0.082,
+            "S13": 0.2044,
+            "S04": 0.2044,
+            "S03": 0.5092
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S24": 0.6224,
+            "S23": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S24": 0.3899,
+            "S23": 0.3374,
+            "S14": 0.1462,
+            "S13": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S24": 0.4279,
+            "S23": 0.3545,
+            "S14": 0.119,
+            "S13": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S24": 0.1637,
+            "S23": 0.2093,
+            "S14": 0.2752,
+            "S13": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S24": 0.2285,
+            "S23": 0.2797,
+            "S14": 0.2212,
+            "S13": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S24": 0.2022,
+            "S23": 0.2475,
+            "S14": 0.2475,
+            "S13": 0.3028
+          },
+          "LAUNCH_3_HB_MR": {
+            "S24": 0.0006,
+            "S23": 0.0012,
+            "S14": 0.3197,
+            "S13": 0.6785
+          },
+          "LAUNCH_3_12SS": {
+            "S24": 0.0703,
+            "S23": 0.1353,
+            "S14": 0.2716,
+            "S13": 0.5228
+          },
+          "LAUNCH_4_8HG": {
+            "S14": 0.1362,
+            "S13": 0.4462,
+            "S04": 0.0977,
+            "S03": 0.3199
+          },
+          "LAUNCH_4_16SS": {
+            "S14": 0.2302,
+            "S13": 0.7106,
+            "S04": 0.0145,
+            "S03": 0.0447
+          },
+          "LAUNCH_4_HB_MS": {
+            "S14": 0.0577,
+            "S13": 0.2287,
+            "S04": 0.1438,
+            "S03": 0.5698
+          }
+        }
+      },
+      "S31": {
+        "HOLD": {
+          "HOLD": {
+            "S31": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S31": 0.8129,
+            "S21": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S31": 0.8506,
+            "S21": 0.1494
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S31": 0.8129,
+            "S30": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S31": 0.5931,
+            "S30": 0.177,
+            "S21": 0.177,
+            "S20": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S31": 0.6331,
+            "S30": 0.1834,
+            "S21": 0.1423,
+            "S20": 0.0412
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S31": 0.8506,
+            "S30": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S31": 0.6331,
+            "S30": 0.1423,
+            "S21": 0.1834,
+            "S20": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S31": 0.6737,
+            "S30": 0.1471,
+            "S21": 0.1471,
+            "S20": 0.0321
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S31": 0.5697,
+            "S30": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S31": 0.3403,
+            "S30": 0.3816,
+            "S21": 0.1311,
+            "S20": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S31": 0.3764,
+            "S30": 0.4017,
+            "S21": 0.1073,
+            "S20": 0.1146
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S31": 0.6625,
+            "S30": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S31": 0.4257,
+            "S30": 0.3016,
+            "S21": 0.1596,
+            "S20": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S31": 0.4655,
+            "S30": 0.3169,
+            "S21": 0.1295,
+            "S20": 0.0881
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S31": 0.6224,
+            "S30": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S31": 0.3899,
+            "S30": 0.3374,
+            "S21": 0.1462,
+            "S20": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S31": 0.4279,
+            "S30": 0.3545,
+            "S21": 0.119,
+            "S20": 0.0986
+          }
+        },
+        "LAUNCH_3_HB_MR": {
+          "HOLD": {
+            "S31": 0.315,
+            "S30": 0.685
+          },
+          "LAUNCH_1_2HG": {
+            "S31": 0.105,
+            "S30": 0.5581,
+            "S21": 0.0534,
+            "S20": 0.2835
+          },
+          "LAUNCH_1_4SS": {
+            "S31": 0.1301,
+            "S30": 0.6011,
+            "S21": 0.0478,
+            "S20": 0.221
+          }
+        },
+        "LAUNCH_3_12SS": {
+          "HOLD": {
+            "S31": 0.4548,
+            "S30": 0.5452
+          },
+          "LAUNCH_1_2HG": {
+            "S31": 0.2225,
+            "S30": 0.4513,
+            "S21": 0.1077,
+            "S20": 0.2185
+          },
+          "LAUNCH_1_4SS": {
+            "S31": 0.2557,
+            "S30": 0.484,
+            "S21": 0.09,
+            "S20": 0.1703
+          }
+        }
+      },
+      "S32": {
+        "HOLD": {
+          "HOLD": {
+            "S32": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S32": 0.8129,
+            "S22": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S32": 0.8506,
+            "S22": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S32": 0.5697,
+            "S22": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S32": 0.6625,
+            "S22": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S32": 0.6224,
+            "S22": 0.3776
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S32": 0.8129,
+            "S31": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S32": 0.5931,
+            "S31": 0.177,
+            "S22": 0.177,
+            "S21": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S32": 0.6331,
+            "S31": 0.1834,
+            "S22": 0.1423,
+            "S21": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S32": 0.3403,
+            "S31": 0.1311,
+            "S22": 0.3816,
+            "S21": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S32": 0.4257,
+            "S31": 0.1596,
+            "S22": 0.3016,
+            "S21": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S32": 0.3899,
+            "S31": 0.1462,
+            "S22": 0.3374,
+            "S21": 0.1265
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S32": 0.8506,
+            "S31": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S32": 0.6331,
+            "S31": 0.1423,
+            "S22": 0.1834,
+            "S21": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S32": 0.6737,
+            "S31": 0.1471,
+            "S22": 0.1471,
+            "S21": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S32": 0.3764,
+            "S31": 0.1073,
+            "S22": 0.4017,
+            "S21": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S32": 0.4655,
+            "S31": 0.1295,
+            "S22": 0.3169,
+            "S21": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S32": 0.4279,
+            "S31": 0.119,
+            "S22": 0.3545,
+            "S21": 0.0986
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S32": 0.5697,
+            "S31": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S32": 0.3403,
+            "S31": 0.3816,
+            "S22": 0.1311,
+            "S21": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S32": 0.3764,
+            "S31": 0.4017,
+            "S22": 0.1073,
+            "S21": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S32": 0.1301,
+            "S31": 0.2306,
+            "S22": 0.2306,
+            "S21": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S32": 0.186,
+            "S31": 0.3126,
+            "S22": 0.1871,
+            "S21": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S32": 0.1637,
+            "S31": 0.2752,
+            "S22": 0.2093,
+            "S21": 0.3518
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S32": 0.6625,
+            "S31": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S32": 0.4257,
+            "S31": 0.3016,
+            "S22": 0.1596,
+            "S21": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S32": 0.4655,
+            "S31": 0.3169,
+            "S22": 0.1295,
+            "S21": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S32": 0.186,
+            "S31": 0.1871,
+            "S22": 0.3126,
+            "S21": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S32": 0.2583,
+            "S31": 0.2499,
+            "S22": 0.2499,
+            "S21": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S32": 0.2285,
+            "S31": 0.2212,
+            "S22": 0.2797,
+            "S21": 0.2706
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S32": 0.6224,
+            "S31": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S32": 0.3899,
+            "S31": 0.3374,
+            "S22": 0.1462,
+            "S21": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S32": 0.4279,
+            "S31": 0.3545,
+            "S22": 0.119,
+            "S21": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S32": 0.1637,
+            "S31": 0.2093,
+            "S22": 0.2752,
+            "S21": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S32": 0.2285,
+            "S31": 0.2797,
+            "S22": 0.2212,
+            "S21": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S32": 0.2022,
+            "S31": 0.2475,
+            "S22": 0.2475,
+            "S21": 0.3028
+          }
+        },
+        "LAUNCH_3_HB_MR": {
+          "HOLD": {
+            "S32": 0.315,
+            "S31": 0.685
+          },
+          "LAUNCH_1_2HG": {
+            "S32": 0.105,
+            "S31": 0.5581,
+            "S22": 0.0534,
+            "S21": 0.2835
+          },
+          "LAUNCH_1_4SS": {
+            "S32": 0.1301,
+            "S31": 0.6011,
+            "S22": 0.0478,
+            "S21": 0.221
+          },
+          "LAUNCH_2_4HG": {
+            "S31": 0.2215,
+            "S30": 0.004,
+            "S21": 0.7608,
+            "S20": 0.0137
+          },
+          "LAUNCH_2_8SS": {
+            "S32": 0.0007,
+            "S31": 0.3918,
+            "S22": 0.0011,
+            "S21": 0.6064
+          },
+          "LAUNCH_2_MR_MS": {
+            "S32": 0.0006,
+            "S31": 0.3197,
+            "S22": 0.0012,
+            "S21": 0.6785
+          }
+        },
+        "LAUNCH_3_12SS": {
+          "HOLD": {
+            "S32": 0.4548,
+            "S31": 0.5452
+          },
+          "LAUNCH_1_2HG": {
+            "S32": 0.2225,
+            "S31": 0.4513,
+            "S22": 0.1077,
+            "S21": 0.2185
+          },
+          "LAUNCH_1_4SS": {
+            "S32": 0.2557,
+            "S31": 0.484,
+            "S22": 0.09,
+            "S21": 0.1703
+          },
+          "LAUNCH_2_4HG": {
+            "S32": 0.0475,
+            "S31": 0.2026,
+            "S22": 0.1424,
+            "S21": 0.6075
+          },
+          "LAUNCH_2_8SS": {
+            "S32": 0.0846,
+            "S31": 0.3271,
+            "S22": 0.1209,
+            "S21": 0.4674
+          },
+          "LAUNCH_2_MR_MS": {
+            "S32": 0.0703,
+            "S31": 0.2716,
+            "S22": 0.1353,
+            "S21": 0.5228
+          }
+        }
+      },
+      "S33": {
+        "HOLD": {
+          "HOLD": {
+            "S33": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S33": 0.8129,
+            "S23": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S33": 0.8506,
+            "S23": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S33": 0.5697,
+            "S23": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S33": 0.6625,
+            "S23": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S33": 0.6224,
+            "S23": 0.3776
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.315,
+            "S23": 0.685
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.4548,
+            "S23": 0.5452
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S33": 0.8129,
+            "S32": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S33": 0.5931,
+            "S32": 0.177,
+            "S23": 0.177,
+            "S22": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S33": 0.6331,
+            "S32": 0.1834,
+            "S23": 0.1423,
+            "S22": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S33": 0.3403,
+            "S32": 0.1311,
+            "S23": 0.3816,
+            "S22": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S33": 0.4257,
+            "S32": 0.1596,
+            "S23": 0.3016,
+            "S22": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S33": 0.3899,
+            "S32": 0.1462,
+            "S23": 0.3374,
+            "S22": 0.1265
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.105,
+            "S32": 0.0534,
+            "S23": 0.5581,
+            "S22": 0.2835
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.2225,
+            "S32": 0.1077,
+            "S23": 0.4513,
+            "S22": 0.2185
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S33": 0.8506,
+            "S32": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S33": 0.6331,
+            "S32": 0.1423,
+            "S23": 0.1834,
+            "S22": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S33": 0.6737,
+            "S32": 0.1471,
+            "S23": 0.1471,
+            "S22": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S33": 0.3764,
+            "S32": 0.1073,
+            "S23": 0.4017,
+            "S22": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S33": 0.4655,
+            "S32": 0.1295,
+            "S23": 0.3169,
+            "S22": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S33": 0.4279,
+            "S32": 0.119,
+            "S23": 0.3545,
+            "S22": 0.0986
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.1301,
+            "S32": 0.0478,
+            "S23": 0.6011,
+            "S22": 0.221
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.2557,
+            "S32": 0.09,
+            "S23": 0.484,
+            "S22": 0.1703
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S33": 0.5697,
+            "S32": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S33": 0.3403,
+            "S32": 0.3816,
+            "S23": 0.1311,
+            "S22": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S33": 0.3764,
+            "S32": 0.4017,
+            "S23": 0.1073,
+            "S22": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S33": 0.1301,
+            "S32": 0.2306,
+            "S23": 0.2306,
+            "S22": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S33": 0.186,
+            "S32": 0.3126,
+            "S23": 0.1871,
+            "S22": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S33": 0.1637,
+            "S32": 0.2752,
+            "S23": 0.2093,
+            "S22": 0.3518
+          },
+          "LAUNCH_3_HB_MR": {
+            "S23": 0.2215,
+            "S22": 0.7608,
+            "S13": 0.004,
+            "S12": 0.0137
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.0475,
+            "S32": 0.1424,
+            "S23": 0.2026,
+            "S22": 0.6075
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S33": 0.6625,
+            "S32": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S33": 0.4257,
+            "S32": 0.3016,
+            "S23": 0.1596,
+            "S22": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S33": 0.4655,
+            "S32": 0.3169,
+            "S23": 0.1295,
+            "S22": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S33": 0.186,
+            "S32": 0.1871,
+            "S23": 0.3126,
+            "S22": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S33": 0.2583,
+            "S32": 0.2499,
+            "S23": 0.2499,
+            "S22": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S33": 0.2285,
+            "S32": 0.2212,
+            "S23": 0.2797,
+            "S22": 0.2706
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.0007,
+            "S32": 0.0011,
+            "S23": 0.3918,
+            "S22": 0.6064
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.0846,
+            "S32": 0.1209,
+            "S23": 0.3271,
+            "S22": 0.4674
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S33": 0.6224,
+            "S32": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S33": 0.3899,
+            "S32": 0.3374,
+            "S23": 0.1462,
+            "S22": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S33": 0.4279,
+            "S32": 0.3545,
+            "S23": 0.119,
+            "S22": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S33": 0.1637,
+            "S32": 0.2093,
+            "S23": 0.2752,
+            "S22": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S33": 0.2285,
+            "S32": 0.2797,
+            "S23": 0.2212,
+            "S22": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S33": 0.2022,
+            "S32": 0.2475,
+            "S23": 0.2475,
+            "S22": 0.3028
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.0006,
+            "S32": 0.0012,
+            "S23": 0.3197,
+            "S22": 0.6785
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.0703,
+            "S32": 0.1353,
+            "S23": 0.2716,
+            "S22": 0.5228
+          }
+        },
+        "LAUNCH_3_HB_MR": {
+          "HOLD": {
+            "S33": 0.315,
+            "S32": 0.685
+          },
+          "LAUNCH_1_2HG": {
+            "S33": 0.105,
+            "S32": 0.5581,
+            "S23": 0.0534,
+            "S22": 0.2835
+          },
+          "LAUNCH_1_4SS": {
+            "S33": 0.1301,
+            "S32": 0.6011,
+            "S23": 0.0478,
+            "S22": 0.221
+          },
+          "LAUNCH_2_4HG": {
+            "S32": 0.2215,
+            "S31": 0.004,
+            "S22": 0.7608,
+            "S21": 0.0137
+          },
+          "LAUNCH_2_8SS": {
+            "S33": 0.0007,
+            "S32": 0.3918,
+            "S23": 0.0011,
+            "S22": 0.6064
+          },
+          "LAUNCH_2_MR_MS": {
+            "S33": 0.0006,
+            "S32": 0.3197,
+            "S23": 0.0012,
+            "S22": 0.6785
+          },
+          "LAUNCH_3_HB_MR": {
+            "S22": 0.5883,
+            "S21": 0.1787,
+            "S12": 0.1787,
+            "S11": 0.0543
+          },
+          "LAUNCH_3_12SS": {
+            "S32": 0.015,
+            "S31": 0.0036,
+            "S22": 0.7911,
+            "S21": 0.1903
+          }
+        },
+        "LAUNCH_3_12SS": {
+          "HOLD": {
+            "S33": 0.4548,
+            "S32": 0.5452
+          },
+          "LAUNCH_1_2HG": {
+            "S33": 0.2225,
+            "S32": 0.4513,
+            "S23": 0.1077,
+            "S22": 0.2185
+          },
+          "LAUNCH_1_4SS": {
+            "S33": 0.2557,
+            "S32": 0.484,
+            "S23": 0.09,
+            "S22": 0.1703
+          },
+          "LAUNCH_2_4HG": {
+            "S33": 0.0475,
+            "S32": 0.2026,
+            "S23": 0.1424,
+            "S22": 0.6075
+          },
+          "LAUNCH_2_8SS": {
+            "S33": 0.0846,
+            "S32": 0.3271,
+            "S23": 0.1209,
+            "S22": 0.4674
+          },
+          "LAUNCH_2_MR_MS": {
+            "S33": 0.0703,
+            "S32": 0.2716,
+            "S23": 0.1353,
+            "S22": 0.5228
+          },
+          "LAUNCH_3_HB_MR": {
+            "S23": 0.015,
+            "S22": 0.7911,
+            "S13": 0.0036,
+            "S12": 0.1903
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.0025,
+            "S32": 0.0473,
+            "S23": 0.0473,
+            "S22": 0.9029
+          }
+        }
+      },
+      "S34": {
+        "HOLD": {
+          "HOLD": {
+            "S34": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S34": 0.8129,
+            "S24": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S34": 0.8506,
+            "S24": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S34": 0.5697,
+            "S24": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S34": 0.6625,
+            "S24": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S34": 0.6224,
+            "S24": 0.3776
+          },
+          "LAUNCH_3_HB_MR": {
+            "S34": 0.315,
+            "S24": 0.685
+          },
+          "LAUNCH_3_12SS": {
+            "S34": 0.4548,
+            "S24": 0.5452
+          },
+          "LAUNCH_4_8HG": {
+            "S34": 0.0272,
+            "S24": 0.9728
+          },
+          "LAUNCH_4_16SS": {
+            "S34": 0.2731,
+            "S24": 0.7269
+          },
+          "LAUNCH_4_HB_MS": {
+            "S24": 0.824,
+            "S14": 0.176
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S34": 0.8129,
+            "S33": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S34": 0.5931,
+            "S33": 0.177,
+            "S24": 0.177,
+            "S23": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S34": 0.6331,
+            "S33": 0.1834,
+            "S24": 0.1423,
+            "S23": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S34": 0.3403,
+            "S33": 0.1311,
+            "S24": 0.3816,
+            "S23": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S34": 0.4257,
+            "S33": 0.1596,
+            "S24": 0.3016,
+            "S23": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S34": 0.3899,
+            "S33": 0.1462,
+            "S24": 0.3374,
+            "S23": 0.1265
+          },
+          "LAUNCH_3_HB_MR": {
+            "S34": 0.105,
+            "S33": 0.0534,
+            "S24": 0.5581,
+            "S23": 0.2835
+          },
+          "LAUNCH_3_12SS": {
+            "S34": 0.2225,
+            "S33": 0.1077,
+            "S24": 0.4513,
+            "S23": 0.2185
+          },
+          "LAUNCH_4_8HG": {
+            "S24": 0.4993,
+            "S23": 0.3055,
+            "S14": 0.1211,
+            "S13": 0.0741
+          },
+          "LAUNCH_4_16SS": {
+            "S34": 0.0669,
+            "S33": 0.04,
+            "S24": 0.5589,
+            "S23": 0.3342
+          },
+          "LAUNCH_4_HB_MS": {
+            "S24": 0.3355,
+            "S23": 0.2197,
+            "S14": 0.2688,
+            "S13": 0.176
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S34": 0.8506,
+            "S33": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S34": 0.6331,
+            "S33": 0.1423,
+            "S24": 0.1834,
+            "S23": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S34": 0.6737,
+            "S33": 0.1471,
+            "S24": 0.1471,
+            "S23": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S34": 0.3764,
+            "S33": 0.1073,
+            "S24": 0.4017,
+            "S23": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S34": 0.4655,
+            "S33": 0.1295,
+            "S24": 0.3169,
+            "S23": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S34": 0.4279,
+            "S33": 0.119,
+            "S24": 0.3545,
+            "S23": 0.0986
+          },
+          "LAUNCH_3_HB_MR": {
+            "S34": 0.1301,
+            "S33": 0.0478,
+            "S24": 0.6011,
+            "S23": 0.221
+          },
+          "LAUNCH_3_12SS": {
+            "S34": 0.2557,
+            "S33": 0.09,
+            "S24": 0.484,
+            "S23": 0.1703
+          },
+          "LAUNCH_4_8HG": {
+            "S24": 0.5804,
+            "S23": 0.2522,
+            "S14": 0.1167,
+            "S13": 0.0507
+          },
+          "LAUNCH_4_16SS": {
+            "S34": 0.0896,
+            "S33": 0.0381,
+            "S24": 0.6117,
+            "S23": 0.2606
+          },
+          "LAUNCH_4_HB_MS": {
+            "S24": 0.4029,
+            "S23": 0.1859,
+            "S14": 0.2814,
+            "S13": 0.1298
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S34": 0.5697,
+            "S33": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S34": 0.3403,
+            "S33": 0.3816,
+            "S24": 0.1311,
+            "S23": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S34": 0.3764,
+            "S33": 0.4017,
+            "S24": 0.1073,
+            "S23": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S34": 0.1301,
+            "S33": 0.2306,
+            "S24": 0.2306,
+            "S23": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S34": 0.186,
+            "S33": 0.3126,
+            "S24": 0.1871,
+            "S23": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S34": 0.1637,
+            "S33": 0.2752,
+            "S24": 0.2093,
+            "S23": 0.3518
+          },
+          "LAUNCH_3_HB_MR": {
+            "S24": 0.2215,
+            "S23": 0.7608,
+            "S14": 0.004,
+            "S13": 0.0137
+          },
+          "LAUNCH_3_12SS": {
+            "S34": 0.0475,
+            "S33": 0.1424,
+            "S24": 0.2026,
+            "S23": 0.6075
+          },
+          "LAUNCH_4_8HG": {
+            "S24": 0.0705,
+            "S23": 0.4842,
+            "S14": 0.0566,
+            "S13": 0.3887
+          },
+          "LAUNCH_4_16SS": {
+            "S24": 0.1283,
+            "S23": 0.7917,
+            "S14": 0.0112,
+            "S13": 0.0688
+          },
+          "LAUNCH_4_HB_MS": {
+            "S24": 0.0228,
+            "S23": 0.23,
+            "S14": 0.0675,
+            "S13": 0.6797
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S34": 0.6625,
+            "S33": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S34": 0.4257,
+            "S33": 0.3016,
+            "S24": 0.1596,
+            "S23": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S34": 0.4655,
+            "S33": 0.3169,
+            "S24": 0.1295,
+            "S23": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S34": 0.186,
+            "S33": 0.1871,
+            "S24": 0.3126,
+            "S23": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S34": 0.2583,
+            "S33": 0.2499,
+            "S24": 0.2499,
+            "S23": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S34": 0.2285,
+            "S33": 0.2212,
+            "S24": 0.2797,
+            "S23": 0.2706
+          },
+          "LAUNCH_3_HB_MR": {
+            "S34": 0.0007,
+            "S33": 0.0011,
+            "S24": 0.3918,
+            "S23": 0.6064
+          },
+          "LAUNCH_3_12SS": {
+            "S34": 0.0846,
+            "S33": 0.1209,
+            "S24": 0.3271,
+            "S23": 0.4674
+          },
+          "LAUNCH_4_8HG": {
+            "S24": 0.1837,
+            "S23": 0.3987,
+            "S14": 0.1317,
+            "S13": 0.2859
+          },
+          "LAUNCH_4_16SS": {
+            "S24": 0.3057,
+            "S23": 0.6351,
+            "S14": 0.0192,
+            "S13": 0.04
+          },
+          "LAUNCH_4_HB_MS": {
+            "S24": 0.082,
+            "S23": 0.2044,
+            "S14": 0.2044,
+            "S13": 0.5092
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S34": 0.6224,
+            "S33": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S34": 0.3899,
+            "S33": 0.3374,
+            "S24": 0.1462,
+            "S23": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S34": 0.4279,
+            "S33": 0.3545,
+            "S24": 0.119,
+            "S23": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S34": 0.1637,
+            "S33": 0.2093,
+            "S24": 0.2752,
+            "S23": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S34": 0.2285,
+            "S33": 0.2797,
+            "S24": 0.2212,
+            "S23": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S34": 0.2022,
+            "S33": 0.2475,
+            "S24": 0.2475,
+            "S23": 0.3028
+          },
+          "LAUNCH_3_HB_MR": {
+            "S34": 0.0006,
+            "S33": 0.0012,
+            "S24": 0.3197,
+            "S23": 0.6785
+          },
+          "LAUNCH_3_12SS": {
+            "S34": 0.0703,
+            "S33": 0.1353,
+            "S24": 0.2716,
+            "S23": 0.5228
+          },
+          "LAUNCH_4_8HG": {
+            "S24": 0.1362,
+            "S23": 0.4462,
+            "S14": 0.0977,
+            "S13": 0.3199
+          },
+          "LAUNCH_4_16SS": {
+            "S24": 0.2302,
+            "S23": 0.7106,
+            "S14": 0.0145,
+            "S13": 0.0447
+          },
+          "LAUNCH_4_HB_MS": {
+            "S24": 0.0577,
+            "S23": 0.2287,
+            "S14": 0.1438,
+            "S13": 0.5698
+          }
+        },
+        "LAUNCH_3_HB_MR": {
+          "HOLD": {
+            "S34": 0.315,
+            "S33": 0.685
+          },
+          "LAUNCH_1_2HG": {
+            "S34": 0.105,
+            "S33": 0.5581,
+            "S24": 0.0534,
+            "S23": 0.2835
+          },
+          "LAUNCH_1_4SS": {
+            "S34": 0.1301,
+            "S33": 0.6011,
+            "S24": 0.0478,
+            "S23": 0.221
+          },
+          "LAUNCH_2_4HG": {
+            "S33": 0.2215,
+            "S32": 0.004,
+            "S23": 0.7608,
+            "S22": 0.0137
+          },
+          "LAUNCH_2_8SS": {
+            "S34": 0.0007,
+            "S33": 0.3918,
+            "S24": 0.0011,
+            "S23": 0.6064
+          },
+          "LAUNCH_2_MR_MS": {
+            "S34": 0.0006,
+            "S33": 0.3197,
+            "S24": 0.0012,
+            "S23": 0.6785
+          },
+          "LAUNCH_3_HB_MR": {
+            "S23": 0.5883,
+            "S22": 0.1787,
+            "S13": 0.1787,
+            "S12": 0.0543
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.015,
+            "S32": 0.0036,
+            "S23": 0.7911,
+            "S22": 0.1903
+          },
+          "LAUNCH_4_8HG": {
+            "S23": 0.1519,
+            "S22": 0.097,
+            "S13": 0.4585,
+            "S12": 0.2926
+          },
+          "LAUNCH_4_16SS": {
+            "S23": 0.4357,
+            "S22": 0.2559,
+            "S13": 0.1943,
+            "S12": 0.1141
+          },
+          "LAUNCH_4_HB_MS": {
+            "S13": 0.4872,
+            "S12": 0.396,
+            "S03": 0.0644,
+            "S02": 0.0524
+          }
+        },
+        "LAUNCH_3_12SS": {
+          "HOLD": {
+            "S34": 0.4548,
+            "S33": 0.5452
+          },
+          "LAUNCH_1_2HG": {
+            "S34": 0.2225,
+            "S33": 0.4513,
+            "S24": 0.1077,
+            "S23": 0.2185
+          },
+          "LAUNCH_1_4SS": {
+            "S34": 0.2557,
+            "S33": 0.484,
+            "S24": 0.09,
+            "S23": 0.1703
+          },
+          "LAUNCH_2_4HG": {
+            "S34": 0.0475,
+            "S33": 0.2026,
+            "S24": 0.1424,
+            "S23": 0.6075
+          },
+          "LAUNCH_2_8SS": {
+            "S34": 0.0846,
+            "S33": 0.3271,
+            "S24": 0.1209,
+            "S23": 0.4674
+          },
+          "LAUNCH_2_MR_MS": {
+            "S34": 0.0703,
+            "S33": 0.2716,
+            "S24": 0.1353,
+            "S23": 0.5228
+          },
+          "LAUNCH_3_HB_MR": {
+            "S24": 0.015,
+            "S23": 0.7911,
+            "S14": 0.0036,
+            "S13": 0.1903
+          },
+          "LAUNCH_3_12SS": {
+            "S34": 0.0025,
+            "S33": 0.0473,
+            "S24": 0.0473,
+            "S23": 0.9029
+          },
+          "LAUNCH_4_8HG": {
+            "S23": 0.2722,
+            "S22": 0.0323,
+            "S13": 0.6218,
+            "S12": 0.0737
+          },
+          "LAUNCH_4_16SS": {
+            "S23": 0.6668,
+            "S22": 0.0663,
+            "S13": 0.2428,
+            "S12": 0.0241
+          },
+          "LAUNCH_4_HB_MS": {
+            "S13": 0.8052,
+            "S12": 0.1452,
+            "S03": 0.042,
+            "S02": 0.0076
+          }
+        }
+      },
+      "S42": {
+        "HOLD": {
+          "HOLD": {
+            "S42": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.8129,
+            "S32": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.8506,
+            "S32": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.5697,
+            "S32": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.6625,
+            "S32": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.6224,
+            "S32": 0.3776
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S42": 0.8129,
+            "S41": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.5931,
+            "S41": 0.177,
+            "S32": 0.177,
+            "S31": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.6331,
+            "S41": 0.1834,
+            "S32": 0.1423,
+            "S31": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.3403,
+            "S41": 0.1311,
+            "S32": 0.3816,
+            "S31": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.4257,
+            "S41": 0.1596,
+            "S32": 0.3016,
+            "S31": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.3899,
+            "S41": 0.1462,
+            "S32": 0.3374,
+            "S31": 0.1265
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S42": 0.8506,
+            "S41": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.6331,
+            "S41": 0.1423,
+            "S32": 0.1834,
+            "S31": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.6737,
+            "S41": 0.1471,
+            "S32": 0.1471,
+            "S31": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.3764,
+            "S41": 0.1073,
+            "S32": 0.4017,
+            "S31": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.4655,
+            "S41": 0.1295,
+            "S32": 0.3169,
+            "S31": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.4279,
+            "S41": 0.119,
+            "S32": 0.3545,
+            "S31": 0.0986
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S42": 0.5697,
+            "S41": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.3403,
+            "S41": 0.3816,
+            "S32": 0.1311,
+            "S31": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.3764,
+            "S41": 0.4017,
+            "S32": 0.1073,
+            "S31": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.1301,
+            "S41": 0.2306,
+            "S32": 0.2306,
+            "S31": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.186,
+            "S41": 0.3126,
+            "S32": 0.1871,
+            "S31": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.1637,
+            "S41": 0.2752,
+            "S32": 0.2093,
+            "S31": 0.3518
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S42": 0.6625,
+            "S41": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.4257,
+            "S41": 0.3016,
+            "S32": 0.1596,
+            "S31": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.4655,
+            "S41": 0.3169,
+            "S32": 0.1295,
+            "S31": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.186,
+            "S41": 0.1871,
+            "S32": 0.3126,
+            "S31": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.2583,
+            "S41": 0.2499,
+            "S32": 0.2499,
+            "S31": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.2285,
+            "S41": 0.2212,
+            "S32": 0.2797,
+            "S31": 0.2706
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S42": 0.6224,
+            "S41": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.3899,
+            "S41": 0.3374,
+            "S32": 0.1462,
+            "S31": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.4279,
+            "S41": 0.3545,
+            "S32": 0.119,
+            "S31": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.1637,
+            "S41": 0.2093,
+            "S32": 0.2752,
+            "S31": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.2285,
+            "S41": 0.2797,
+            "S32": 0.2212,
+            "S31": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.2022,
+            "S41": 0.2475,
+            "S32": 0.2475,
+            "S31": 0.3028
+          }
+        },
+        "LAUNCH_3_HB_MR": {
+          "HOLD": {
+            "S42": 0.315,
+            "S41": 0.685
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.105,
+            "S41": 0.5581,
+            "S32": 0.0534,
+            "S31": 0.2835
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.1301,
+            "S41": 0.6011,
+            "S32": 0.0478,
+            "S31": 0.221
+          },
+          "LAUNCH_2_4HG": {
+            "S41": 0.2215,
+            "S40": 0.004,
+            "S31": 0.7608,
+            "S30": 0.0137
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.0007,
+            "S41": 0.3918,
+            "S32": 0.0011,
+            "S31": 0.6064
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.0006,
+            "S41": 0.3197,
+            "S32": 0.0012,
+            "S31": 0.6785
+          }
+        },
+        "LAUNCH_3_12SS": {
+          "HOLD": {
+            "S42": 0.4548,
+            "S41": 0.5452
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.2225,
+            "S41": 0.4513,
+            "S32": 0.1077,
+            "S31": 0.2185
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.2557,
+            "S41": 0.484,
+            "S32": 0.09,
+            "S31": 0.1703
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.0475,
+            "S41": 0.2026,
+            "S32": 0.1424,
+            "S31": 0.6075
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.0846,
+            "S41": 0.3271,
+            "S32": 0.1209,
+            "S31": 0.4674
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.0703,
+            "S41": 0.2716,
+            "S32": 0.1353,
+            "S31": 0.5228
+          }
+        },
+        "LAUNCH_4_8HG": {
+          "HOLD": {
+            "S42": 0.0272,
+            "S41": 0.9728
+          },
+          "LAUNCH_1_2HG": {
+            "S41": 0.4993,
+            "S40": 0.1211,
+            "S31": 0.3055,
+            "S30": 0.0741
+          },
+          "LAUNCH_1_4SS": {
+            "S41": 0.5804,
+            "S40": 0.1167,
+            "S31": 0.2522,
+            "S30": 0.0507
+          },
+          "LAUNCH_2_4HG": {
+            "S41": 0.0705,
+            "S40": 0.0566,
+            "S31": 0.4842,
+            "S30": 0.3887
+          },
+          "LAUNCH_2_8SS": {
+            "S41": 0.1837,
+            "S40": 0.1317,
+            "S31": 0.3987,
+            "S30": 0.2859
+          },
+          "LAUNCH_2_MR_MS": {
+            "S41": 0.1362,
+            "S40": 0.0977,
+            "S31": 0.4462,
+            "S30": 0.3199
+          }
+        },
+        "LAUNCH_4_16SS": {
+          "HOLD": {
+            "S42": 0.2731,
+            "S41": 0.7269
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.0669,
+            "S41": 0.5589,
+            "S32": 0.04,
+            "S31": 0.3342
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.0896,
+            "S41": 0.6117,
+            "S32": 0.0381,
+            "S31": 0.2606
+          },
+          "LAUNCH_2_4HG": {
+            "S41": 0.1283,
+            "S40": 0.0112,
+            "S31": 0.7917,
+            "S30": 0.0688
+          },
+          "LAUNCH_2_8SS": {
+            "S41": 0.3057,
+            "S40": 0.0192,
+            "S31": 0.6351,
+            "S30": 0.04
+          },
+          "LAUNCH_2_MR_MS": {
+            "S41": 0.2302,
+            "S40": 0.0145,
+            "S31": 0.7106,
+            "S30": 0.0447
+          }
+        },
+        "LAUNCH_4_HB_MS": {
+          "HOLD": {
+            "S41": 0.824,
+            "S40": 0.176
+          },
+          "LAUNCH_1_2HG": {
+            "S41": 0.3355,
+            "S40": 0.2688,
+            "S31": 0.2197,
+            "S30": 0.176
+          },
+          "LAUNCH_1_4SS": {
+            "S41": 0.4029,
+            "S40": 0.2814,
+            "S31": 0.1859,
+            "S30": 0.1298
+          },
+          "LAUNCH_2_4HG": {
+            "S41": 0.0228,
+            "S40": 0.0675,
+            "S31": 0.23,
+            "S30": 0.6797
+          },
+          "LAUNCH_2_8SS": {
+            "S41": 0.082,
+            "S40": 0.2044,
+            "S31": 0.2044,
+            "S30": 0.5092
+          },
+          "LAUNCH_2_MR_MS": {
+            "S41": 0.0577,
+            "S40": 0.1438,
+            "S31": 0.2287,
+            "S30": 0.5698
+          }
+        }
+      },
+      "S43": {
+        "HOLD": {
+          "HOLD": {
+            "S43": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.8129,
+            "S33": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.8506,
+            "S33": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.5697,
+            "S33": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.6625,
+            "S33": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.6224,
+            "S33": 0.3776
+          },
+          "LAUNCH_3_HB_MR": {
+            "S43": 0.315,
+            "S33": 0.685
+          },
+          "LAUNCH_3_12SS": {
+            "S43": 0.4548,
+            "S33": 0.5452
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S43": 0.8129,
+            "S42": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.5931,
+            "S42": 0.177,
+            "S33": 0.177,
+            "S32": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.6331,
+            "S42": 0.1834,
+            "S33": 0.1423,
+            "S32": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.3403,
+            "S42": 0.1311,
+            "S33": 0.3816,
+            "S32": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.4257,
+            "S42": 0.1596,
+            "S33": 0.3016,
+            "S32": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.3899,
+            "S42": 0.1462,
+            "S33": 0.3374,
+            "S32": 0.1265
+          },
+          "LAUNCH_3_HB_MR": {
+            "S43": 0.105,
+            "S42": 0.0534,
+            "S33": 0.5581,
+            "S32": 0.2835
+          },
+          "LAUNCH_3_12SS": {
+            "S43": 0.2225,
+            "S42": 0.1077,
+            "S33": 0.4513,
+            "S32": 0.2185
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S43": 0.8506,
+            "S42": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.6331,
+            "S42": 0.1423,
+            "S33": 0.1834,
+            "S32": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.6737,
+            "S42": 0.1471,
+            "S33": 0.1471,
+            "S32": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.3764,
+            "S42": 0.1073,
+            "S33": 0.4017,
+            "S32": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.4655,
+            "S42": 0.1295,
+            "S33": 0.3169,
+            "S32": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.4279,
+            "S42": 0.119,
+            "S33": 0.3545,
+            "S32": 0.0986
+          },
+          "LAUNCH_3_HB_MR": {
+            "S43": 0.1301,
+            "S42": 0.0478,
+            "S33": 0.6011,
+            "S32": 0.221
+          },
+          "LAUNCH_3_12SS": {
+            "S43": 0.2557,
+            "S42": 0.09,
+            "S33": 0.484,
+            "S32": 0.1703
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S43": 0.5697,
+            "S42": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.3403,
+            "S42": 0.3816,
+            "S33": 0.1311,
+            "S32": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.3764,
+            "S42": 0.4017,
+            "S33": 0.1073,
+            "S32": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.1301,
+            "S42": 0.2306,
+            "S33": 0.2306,
+            "S32": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.186,
+            "S42": 0.3126,
+            "S33": 0.1871,
+            "S32": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.1637,
+            "S42": 0.2752,
+            "S33": 0.2093,
+            "S32": 0.3518
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.2215,
+            "S32": 0.7608,
+            "S23": 0.004,
+            "S22": 0.0137
+          },
+          "LAUNCH_3_12SS": {
+            "S43": 0.0475,
+            "S42": 0.1424,
+            "S33": 0.2026,
+            "S32": 0.6075
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S43": 0.6625,
+            "S42": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.4257,
+            "S42": 0.3016,
+            "S33": 0.1596,
+            "S32": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.4655,
+            "S42": 0.3169,
+            "S33": 0.1295,
+            "S32": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.186,
+            "S42": 0.1871,
+            "S33": 0.3126,
+            "S32": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.2583,
+            "S42": 0.2499,
+            "S33": 0.2499,
+            "S32": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.2285,
+            "S42": 0.2212,
+            "S33": 0.2797,
+            "S32": 0.2706
+          },
+          "LAUNCH_3_HB_MR": {
+            "S43": 0.0007,
+            "S42": 0.0011,
+            "S33": 0.3918,
+            "S32": 0.6064
+          },
+          "LAUNCH_3_12SS": {
+            "S43": 0.0846,
+            "S42": 0.1209,
+            "S33": 0.3271,
+            "S32": 0.4674
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S43": 0.6224,
+            "S42": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.3899,
+            "S42": 0.3374,
+            "S33": 0.1462,
+            "S32": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.4279,
+            "S42": 0.3545,
+            "S33": 0.119,
+            "S32": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.1637,
+            "S42": 0.2093,
+            "S33": 0.2752,
+            "S32": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.2285,
+            "S42": 0.2797,
+            "S33": 0.2212,
+            "S32": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.2022,
+            "S42": 0.2475,
+            "S33": 0.2475,
+            "S32": 0.3028
+          },
+          "LAUNCH_3_HB_MR": {
+            "S43": 0.0006,
+            "S42": 0.0012,
+            "S33": 0.3197,
+            "S32": 0.6785
+          },
+          "LAUNCH_3_12SS": {
+            "S43": 0.0703,
+            "S42": 0.1353,
+            "S33": 0.2716,
+            "S32": 0.5228
+          }
+        },
+        "LAUNCH_3_HB_MR": {
+          "HOLD": {
+            "S43": 0.315,
+            "S42": 0.685
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.105,
+            "S42": 0.5581,
+            "S33": 0.0534,
+            "S32": 0.2835
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.1301,
+            "S42": 0.6011,
+            "S33": 0.0478,
+            "S32": 0.221
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.2215,
+            "S41": 0.004,
+            "S32": 0.7608,
+            "S31": 0.0137
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.0007,
+            "S42": 0.3918,
+            "S33": 0.0011,
+            "S32": 0.6064
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.0006,
+            "S42": 0.3197,
+            "S33": 0.0012,
+            "S32": 0.6785
+          },
+          "LAUNCH_3_HB_MR": {
+            "S32": 0.5883,
+            "S31": 0.1787,
+            "S22": 0.1787,
+            "S21": 0.0543
+          },
+          "LAUNCH_3_12SS": {
+            "S42": 0.015,
+            "S41": 0.0036,
+            "S32": 0.7911,
+            "S31": 0.1903
+          }
+        },
+        "LAUNCH_3_12SS": {
+          "HOLD": {
+            "S43": 0.4548,
+            "S42": 0.5452
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.2225,
+            "S42": 0.4513,
+            "S33": 0.1077,
+            "S32": 0.2185
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.2557,
+            "S42": 0.484,
+            "S33": 0.09,
+            "S32": 0.1703
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.0475,
+            "S42": 0.2026,
+            "S33": 0.1424,
+            "S32": 0.6075
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.0846,
+            "S42": 0.3271,
+            "S33": 0.1209,
+            "S32": 0.4674
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.0703,
+            "S42": 0.2716,
+            "S33": 0.1353,
+            "S32": 0.5228
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.015,
+            "S32": 0.7911,
+            "S23": 0.0036,
+            "S22": 0.1903
+          },
+          "LAUNCH_3_12SS": {
+            "S43": 0.0025,
+            "S42": 0.0473,
+            "S33": 0.0473,
+            "S32": 0.9029
+          }
+        },
+        "LAUNCH_4_8HG": {
+          "HOLD": {
+            "S43": 0.0272,
+            "S42": 0.9728
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.4993,
+            "S41": 0.1211,
+            "S32": 0.3055,
+            "S31": 0.0741
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.5804,
+            "S41": 0.1167,
+            "S32": 0.2522,
+            "S31": 0.0507
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.0705,
+            "S41": 0.0566,
+            "S32": 0.4842,
+            "S31": 0.3887
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.1837,
+            "S41": 0.1317,
+            "S32": 0.3987,
+            "S31": 0.2859
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.1362,
+            "S41": 0.0977,
+            "S32": 0.4462,
+            "S31": 0.3199
+          },
+          "LAUNCH_3_HB_MR": {
+            "S32": 0.1519,
+            "S31": 0.4585,
+            "S22": 0.097,
+            "S21": 0.2926
+          },
+          "LAUNCH_3_12SS": {
+            "S32": 0.2722,
+            "S31": 0.6218,
+            "S22": 0.0323,
+            "S21": 0.0737
+          }
+        },
+        "LAUNCH_4_16SS": {
+          "HOLD": {
+            "S43": 0.2731,
+            "S42": 0.7269
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.0669,
+            "S42": 0.5589,
+            "S33": 0.04,
+            "S32": 0.3342
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.0896,
+            "S42": 0.6117,
+            "S33": 0.0381,
+            "S32": 0.2606
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.1283,
+            "S41": 0.0112,
+            "S32": 0.7917,
+            "S31": 0.0688
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.3057,
+            "S41": 0.0192,
+            "S32": 0.6351,
+            "S31": 0.04
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.2302,
+            "S41": 0.0145,
+            "S32": 0.7106,
+            "S31": 0.0447
+          },
+          "LAUNCH_3_HB_MR": {
+            "S32": 0.4357,
+            "S31": 0.1943,
+            "S22": 0.2559,
+            "S21": 0.1141
+          },
+          "LAUNCH_3_12SS": {
+            "S32": 0.6668,
+            "S31": 0.2428,
+            "S22": 0.0663,
+            "S21": 0.0241
+          }
+        },
+        "LAUNCH_4_HB_MS": {
+          "HOLD": {
+            "S42": 0.824,
+            "S41": 0.176
+          },
+          "LAUNCH_1_2HG": {
+            "S42": 0.3355,
+            "S41": 0.2688,
+            "S32": 0.2197,
+            "S31": 0.176
+          },
+          "LAUNCH_1_4SS": {
+            "S42": 0.4029,
+            "S41": 0.2814,
+            "S32": 0.1859,
+            "S31": 0.1298
+          },
+          "LAUNCH_2_4HG": {
+            "S42": 0.0228,
+            "S41": 0.0675,
+            "S32": 0.23,
+            "S31": 0.6797
+          },
+          "LAUNCH_2_8SS": {
+            "S42": 0.082,
+            "S41": 0.2044,
+            "S32": 0.2044,
+            "S31": 0.5092
+          },
+          "LAUNCH_2_MR_MS": {
+            "S42": 0.0577,
+            "S41": 0.1438,
+            "S32": 0.2287,
+            "S31": 0.5698
+          },
+          "LAUNCH_3_HB_MR": {
+            "S31": 0.4872,
+            "S30": 0.0644,
+            "S21": 0.396,
+            "S20": 0.0524
+          },
+          "LAUNCH_3_12SS": {
+            "S31": 0.8052,
+            "S30": 0.042,
+            "S21": 0.1452,
+            "S20": 0.0076
+          }
+        }
+      },
+      "S44": {
+        "HOLD": {
+          "HOLD": {
+            "S44": 1.0
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.8129,
+            "S34": 0.1871
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.8506,
+            "S34": 0.1494
+          },
+          "LAUNCH_2_4HG": {
+            "S44": 0.5697,
+            "S34": 0.4303
+          },
+          "LAUNCH_2_8SS": {
+            "S44": 0.6625,
+            "S34": 0.3375
+          },
+          "LAUNCH_2_MR_MS": {
+            "S44": 0.6224,
+            "S34": 0.3776
+          },
+          "LAUNCH_3_HB_MR": {
+            "S44": 0.315,
+            "S34": 0.685
+          },
+          "LAUNCH_3_12SS": {
+            "S44": 0.4548,
+            "S34": 0.5452
+          },
+          "LAUNCH_4_8HG": {
+            "S44": 0.0272,
+            "S34": 0.9728
+          },
+          "LAUNCH_4_16SS": {
+            "S44": 0.2731,
+            "S34": 0.7269
+          },
+          "LAUNCH_4_HB_MS": {
+            "S34": 0.824,
+            "S24": 0.176
+          }
+        },
+        "LAUNCH_1_2HG": {
+          "HOLD": {
+            "S44": 0.8129,
+            "S43": 0.1871
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.5931,
+            "S43": 0.177,
+            "S34": 0.177,
+            "S33": 0.0529
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.6331,
+            "S43": 0.1834,
+            "S34": 0.1423,
+            "S33": 0.0412
+          },
+          "LAUNCH_2_4HG": {
+            "S44": 0.3403,
+            "S43": 0.1311,
+            "S34": 0.3816,
+            "S33": 0.147
+          },
+          "LAUNCH_2_8SS": {
+            "S44": 0.4257,
+            "S43": 0.1596,
+            "S34": 0.3016,
+            "S33": 0.1131
+          },
+          "LAUNCH_2_MR_MS": {
+            "S44": 0.3899,
+            "S43": 0.1462,
+            "S34": 0.3374,
+            "S33": 0.1265
+          },
+          "LAUNCH_3_HB_MR": {
+            "S44": 0.105,
+            "S43": 0.0534,
+            "S34": 0.5581,
+            "S33": 0.2835
+          },
+          "LAUNCH_3_12SS": {
+            "S44": 0.2225,
+            "S43": 0.1077,
+            "S34": 0.4513,
+            "S33": 0.2185
+          },
+          "LAUNCH_4_8HG": {
+            "S34": 0.4993,
+            "S33": 0.3055,
+            "S24": 0.1211,
+            "S23": 0.0741
+          },
+          "LAUNCH_4_16SS": {
+            "S44": 0.0669,
+            "S43": 0.04,
+            "S34": 0.5589,
+            "S33": 0.3342
+          },
+          "LAUNCH_4_HB_MS": {
+            "S34": 0.3355,
+            "S33": 0.2197,
+            "S24": 0.2688,
+            "S23": 0.176
+          }
+        },
+        "LAUNCH_1_4SS": {
+          "HOLD": {
+            "S44": 0.8506,
+            "S43": 0.1494
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.6331,
+            "S43": 0.1423,
+            "S34": 0.1834,
+            "S33": 0.0412
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.6737,
+            "S43": 0.1471,
+            "S34": 0.1471,
+            "S33": 0.0321
+          },
+          "LAUNCH_2_4HG": {
+            "S44": 0.3764,
+            "S43": 0.1073,
+            "S34": 0.4017,
+            "S33": 0.1146
+          },
+          "LAUNCH_2_8SS": {
+            "S44": 0.4655,
+            "S43": 0.1295,
+            "S34": 0.3169,
+            "S33": 0.0881
+          },
+          "LAUNCH_2_MR_MS": {
+            "S44": 0.4279,
+            "S43": 0.119,
+            "S34": 0.3545,
+            "S33": 0.0986
+          },
+          "LAUNCH_3_HB_MR": {
+            "S44": 0.1301,
+            "S43": 0.0478,
+            "S34": 0.6011,
+            "S33": 0.221
+          },
+          "LAUNCH_3_12SS": {
+            "S44": 0.2557,
+            "S43": 0.09,
+            "S34": 0.484,
+            "S33": 0.1703
+          },
+          "LAUNCH_4_8HG": {
+            "S34": 0.5804,
+            "S33": 0.2522,
+            "S24": 0.1167,
+            "S23": 0.0507
+          },
+          "LAUNCH_4_16SS": {
+            "S44": 0.0896,
+            "S43": 0.0381,
+            "S34": 0.6117,
+            "S33": 0.2606
+          },
+          "LAUNCH_4_HB_MS": {
+            "S34": 0.4029,
+            "S33": 0.1859,
+            "S24": 0.2814,
+            "S23": 0.1298
+          }
+        },
+        "LAUNCH_2_4HG": {
+          "HOLD": {
+            "S44": 0.5697,
+            "S43": 0.4303
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.3403,
+            "S43": 0.3816,
+            "S34": 0.1311,
+            "S33": 0.147
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.3764,
+            "S43": 0.4017,
+            "S34": 0.1073,
+            "S33": 0.1146
+          },
+          "LAUNCH_2_4HG": {
+            "S44": 0.1301,
+            "S43": 0.2306,
+            "S34": 0.2306,
+            "S33": 0.4087
+          },
+          "LAUNCH_2_8SS": {
+            "S44": 0.186,
+            "S43": 0.3126,
+            "S34": 0.1871,
+            "S33": 0.3143
+          },
+          "LAUNCH_2_MR_MS": {
+            "S44": 0.1637,
+            "S43": 0.2752,
+            "S34": 0.2093,
+            "S33": 0.3518
+          },
+          "LAUNCH_3_HB_MR": {
+            "S34": 0.2215,
+            "S33": 0.7608,
+            "S24": 0.004,
+            "S23": 0.0137
+          },
+          "LAUNCH_3_12SS": {
+            "S44": 0.0475,
+            "S43": 0.1424,
+            "S34": 0.2026,
+            "S33": 0.6075
+          },
+          "LAUNCH_4_8HG": {
+            "S34": 0.0705,
+            "S33": 0.4842,
+            "S24": 0.0566,
+            "S23": 0.3887
+          },
+          "LAUNCH_4_16SS": {
+            "S34": 0.1283,
+            "S33": 0.7917,
+            "S24": 0.0112,
+            "S23": 0.0688
+          },
+          "LAUNCH_4_HB_MS": {
+            "S34": 0.0228,
+            "S33": 0.23,
+            "S24": 0.0675,
+            "S23": 0.6797
+          }
+        },
+        "LAUNCH_2_8SS": {
+          "HOLD": {
+            "S44": 0.6625,
+            "S43": 0.3375
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.4257,
+            "S43": 0.3016,
+            "S34": 0.1596,
+            "S33": 0.1131
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.4655,
+            "S43": 0.3169,
+            "S34": 0.1295,
+            "S33": 0.0881
+          },
+          "LAUNCH_2_4HG": {
+            "S44": 0.186,
+            "S43": 0.1871,
+            "S34": 0.3126,
+            "S33": 0.3143
+          },
+          "LAUNCH_2_8SS": {
+            "S44": 0.2583,
+            "S43": 0.2499,
+            "S34": 0.2499,
+            "S33": 0.2419
+          },
+          "LAUNCH_2_MR_MS": {
+            "S44": 0.2285,
+            "S43": 0.2212,
+            "S34": 0.2797,
+            "S33": 0.2706
+          },
+          "LAUNCH_3_HB_MR": {
+            "S44": 0.0007,
+            "S43": 0.0011,
+            "S34": 0.3918,
+            "S33": 0.6064
+          },
+          "LAUNCH_3_12SS": {
+            "S44": 0.0846,
+            "S43": 0.1209,
+            "S34": 0.3271,
+            "S33": 0.4674
+          },
+          "LAUNCH_4_8HG": {
+            "S34": 0.1837,
+            "S33": 0.3987,
+            "S24": 0.1317,
+            "S23": 0.2859
+          },
+          "LAUNCH_4_16SS": {
+            "S34": 0.3057,
+            "S33": 0.6351,
+            "S24": 0.0192,
+            "S23": 0.04
+          },
+          "LAUNCH_4_HB_MS": {
+            "S34": 0.082,
+            "S33": 0.2044,
+            "S24": 0.2044,
+            "S23": 0.5092
+          }
+        },
+        "LAUNCH_2_MR_MS": {
+          "HOLD": {
+            "S44": 0.6224,
+            "S43": 0.3776
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.3899,
+            "S43": 0.3374,
+            "S34": 0.1462,
+            "S33": 0.1265
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.4279,
+            "S43": 0.3545,
+            "S34": 0.119,
+            "S33": 0.0986
+          },
+          "LAUNCH_2_4HG": {
+            "S44": 0.1637,
+            "S43": 0.2093,
+            "S34": 0.2752,
+            "S33": 0.3518
+          },
+          "LAUNCH_2_8SS": {
+            "S44": 0.2285,
+            "S43": 0.2797,
+            "S34": 0.2212,
+            "S33": 0.2706
+          },
+          "LAUNCH_2_MR_MS": {
+            "S44": 0.2022,
+            "S43": 0.2475,
+            "S34": 0.2475,
+            "S33": 0.3028
+          },
+          "LAUNCH_3_HB_MR": {
+            "S44": 0.0006,
+            "S43": 0.0012,
+            "S34": 0.3197,
+            "S33": 0.6785
+          },
+          "LAUNCH_3_12SS": {
+            "S44": 0.0703,
+            "S43": 0.1353,
+            "S34": 0.2716,
+            "S33": 0.5228
+          },
+          "LAUNCH_4_8HG": {
+            "S34": 0.1362,
+            "S33": 0.4462,
+            "S24": 0.0977,
+            "S23": 0.3199
+          },
+          "LAUNCH_4_16SS": {
+            "S34": 0.2302,
+            "S33": 0.7106,
+            "S24": 0.0145,
+            "S23": 0.0447
+          },
+          "LAUNCH_4_HB_MS": {
+            "S34": 0.0577,
+            "S33": 0.2287,
+            "S24": 0.1438,
+            "S23": 0.5698
+          }
+        },
+        "LAUNCH_3_HB_MR": {
+          "HOLD": {
+            "S44": 0.315,
+            "S43": 0.685
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.105,
+            "S43": 0.5581,
+            "S34": 0.0534,
+            "S33": 0.2835
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.1301,
+            "S43": 0.6011,
+            "S34": 0.0478,
+            "S33": 0.221
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.2215,
+            "S42": 0.004,
+            "S33": 0.7608,
+            "S32": 0.0137
+          },
+          "LAUNCH_2_8SS": {
+            "S44": 0.0007,
+            "S43": 0.3918,
+            "S34": 0.0011,
+            "S33": 0.6064
+          },
+          "LAUNCH_2_MR_MS": {
+            "S44": 0.0006,
+            "S43": 0.3197,
+            "S34": 0.0012,
+            "S33": 0.6785
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.5883,
+            "S32": 0.1787,
+            "S23": 0.1787,
+            "S22": 0.0543
+          },
+          "LAUNCH_3_12SS": {
+            "S43": 0.015,
+            "S42": 0.0036,
+            "S33": 0.7911,
+            "S32": 0.1903
+          },
+          "LAUNCH_4_8HG": {
+            "S33": 0.1519,
+            "S32": 0.097,
+            "S23": 0.4585,
+            "S22": 0.2926
+          },
+          "LAUNCH_4_16SS": {
+            "S33": 0.4357,
+            "S32": 0.2559,
+            "S23": 0.1943,
+            "S22": 0.1141
+          },
+          "LAUNCH_4_HB_MS": {
+            "S23": 0.4872,
+            "S22": 0.396,
+            "S13": 0.0644,
+            "S12": 0.0524
+          }
+        },
+        "LAUNCH_3_12SS": {
+          "HOLD": {
+            "S44": 0.4548,
+            "S43": 0.5452
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.2225,
+            "S43": 0.4513,
+            "S34": 0.1077,
+            "S33": 0.2185
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.2557,
+            "S43": 0.484,
+            "S34": 0.09,
+            "S33": 0.1703
+          },
+          "LAUNCH_2_4HG": {
+            "S44": 0.0475,
+            "S43": 0.2026,
+            "S34": 0.1424,
+            "S33": 0.6075
+          },
+          "LAUNCH_2_8SS": {
+            "S44": 0.0846,
+            "S43": 0.3271,
+            "S34": 0.1209,
+            "S33": 0.4674
+          },
+          "LAUNCH_2_MR_MS": {
+            "S44": 0.0703,
+            "S43": 0.2716,
+            "S34": 0.1353,
+            "S33": 0.5228
+          },
+          "LAUNCH_3_HB_MR": {
+            "S34": 0.015,
+            "S33": 0.7911,
+            "S24": 0.0036,
+            "S23": 0.1903
+          },
+          "LAUNCH_3_12SS": {
+            "S44": 0.0025,
+            "S43": 0.0473,
+            "S34": 0.0473,
+            "S33": 0.9029
+          },
+          "LAUNCH_4_8HG": {
+            "S33": 0.2722,
+            "S32": 0.0323,
+            "S23": 0.6218,
+            "S22": 0.0737
+          },
+          "LAUNCH_4_16SS": {
+            "S33": 0.6668,
+            "S32": 0.0663,
+            "S23": 0.2428,
+            "S22": 0.0241
+          },
+          "LAUNCH_4_HB_MS": {
+            "S23": 0.8052,
+            "S22": 0.1452,
+            "S13": 0.042,
+            "S12": 0.0076
+          }
+        },
+        "LAUNCH_4_8HG": {
+          "HOLD": {
+            "S44": 0.0272,
+            "S43": 0.9728
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.4993,
+            "S42": 0.1211,
+            "S33": 0.3055,
+            "S32": 0.0741
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.5804,
+            "S42": 0.1167,
+            "S33": 0.2522,
+            "S32": 0.0507
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.0705,
+            "S42": 0.0566,
+            "S33": 0.4842,
+            "S32": 0.3887
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.1837,
+            "S42": 0.1317,
+            "S33": 0.3987,
+            "S32": 0.2859
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.1362,
+            "S42": 0.0977,
+            "S33": 0.4462,
+            "S32": 0.3199
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.1519,
+            "S32": 0.4585,
+            "S23": 0.097,
+            "S22": 0.2926
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.2722,
+            "S32": 0.6218,
+            "S23": 0.0323,
+            "S22": 0.0737
+          },
+          "LAUNCH_4_8HG": {
+            "S33": 0.0007,
+            "S32": 0.0258,
+            "S23": 0.0258,
+            "S22": 0.9477
+          },
+          "LAUNCH_4_16SS": {
+            "S33": 0.0285,
+            "S32": 0.4969,
+            "S23": 0.0258,
+            "S22": 0.4488
+          },
+          "LAUNCH_4_HB_MS": {
+            "S22": 0.5795,
+            "S21": 0.0349,
+            "S12": 0.3637,
+            "S11": 0.0219
+          }
+        },
+        "LAUNCH_4_16SS": {
+          "HOLD": {
+            "S44": 0.2731,
+            "S43": 0.7269
+          },
+          "LAUNCH_1_2HG": {
+            "S44": 0.0669,
+            "S43": 0.5589,
+            "S34": 0.04,
+            "S33": 0.3342
+          },
+          "LAUNCH_1_4SS": {
+            "S44": 0.0896,
+            "S43": 0.6117,
+            "S34": 0.0381,
+            "S33": 0.2606
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.1283,
+            "S42": 0.0112,
+            "S33": 0.7917,
+            "S32": 0.0688
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.3057,
+            "S42": 0.0192,
+            "S33": 0.6351,
+            "S32": 0.04
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.2302,
+            "S42": 0.0145,
+            "S33": 0.7106,
+            "S32": 0.0447
+          },
+          "LAUNCH_3_HB_MR": {
+            "S33": 0.4357,
+            "S32": 0.1943,
+            "S23": 0.2559,
+            "S22": 0.1141
+          },
+          "LAUNCH_3_12SS": {
+            "S33": 0.6668,
+            "S32": 0.2428,
+            "S23": 0.0663,
+            "S22": 0.0241
+          },
+          "LAUNCH_4_8HG": {
+            "S33": 0.0285,
+            "S32": 0.0258,
+            "S23": 0.4969,
+            "S22": 0.4488
+          },
+          "LAUNCH_4_16SS": {
+            "S33": 0.2982,
+            "S32": 0.2479,
+            "S23": 0.2479,
+            "S22": 0.206
+          },
+          "LAUNCH_4_HB_MS": {
+            "S23": 0.3001,
+            "S22": 0.3479,
+            "S13": 0.163,
+            "S12": 0.189
+          }
+        },
+        "LAUNCH_4_HB_MS": {
+          "HOLD": {
+            "S43": 0.824,
+            "S42": 0.176
+          },
+          "LAUNCH_1_2HG": {
+            "S43": 0.3355,
+            "S42": 0.2688,
+            "S33": 0.2197,
+            "S32": 0.176
+          },
+          "LAUNCH_1_4SS": {
+            "S43": 0.4029,
+            "S42": 0.2814,
+            "S33": 0.1859,
+            "S32": 0.1298
+          },
+          "LAUNCH_2_4HG": {
+            "S43": 0.0228,
+            "S42": 0.0675,
+            "S33": 0.23,
+            "S32": 0.6797
+          },
+          "LAUNCH_2_8SS": {
+            "S43": 0.082,
+            "S42": 0.2044,
+            "S33": 0.2044,
+            "S32": 0.5092
+          },
+          "LAUNCH_2_MR_MS": {
+            "S43": 0.0577,
+            "S42": 0.1438,
+            "S33": 0.2287,
+            "S32": 0.5698
+          },
+          "LAUNCH_3_HB_MR": {
+            "S32": 0.4872,
+            "S31": 0.0644,
+            "S22": 0.396,
+            "S21": 0.0524
+          },
+          "LAUNCH_3_12SS": {
+            "S32": 0.8052,
+            "S31": 0.042,
+            "S22": 0.1452,
+            "S21": 0.0076
+          },
+          "LAUNCH_4_8HG": {
+            "S22": 0.5795,
+            "S21": 0.3637,
+            "S12": 0.0349,
+            "S11": 0.0219
+          },
+          "LAUNCH_4_16SS": {
+            "S32": 0.3001,
+            "S31": 0.163,
+            "S22": 0.3479,
+            "S21": 0.189
+          },
+          "LAUNCH_4_HB_MS": {
+            "S22": 0.2638,
+            "S21": 0.2498,
+            "S12": 0.2498,
+            "S11": 0.2366
+          }
+        }
+      }
+    }
+  }
+}

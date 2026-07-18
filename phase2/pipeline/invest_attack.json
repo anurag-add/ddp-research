@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "game": "investment vs attack example",
+    "players": ["RED", "BLUE"],
+    "zero_sum": true,
+    "max_rounds": 3,
+    "description": [
+      "Investing early enables stronger outcomes later.",
+      "Attacking early gives small payoff but weakens later position."
+    ]
+  },
+
+  "actions": {
+    "RED": ["INVEST", "ATTACK"],
+    "BLUE": ["INVEST", "ATTACK"]
+  },
+
+  "states": {
+    "S0": {"power": 0},
+    "S1": {"power": 1},
+    "S2": {"power": 2}
+  },
+
+  "initial_state": "S0",
+
+  "terminal_states": [],
+
+  "terminal_utilities": {
+    "S0": 0,
+    "S1": 2,
+    "S2": 5
+  },
+
+  "transitions": {
+
+    "round_template": {
+
+      "S0": {
+
+        "INVEST": {
+          "INVEST": {"S1": 1.0},
+          "ATTACK": {"S0": 1.0}
+        },
+
+        "ATTACK": {
+          "INVEST": {"S0": 1.0},
+          "ATTACK": {"S0": 1.0}
+        }
+
+      },
+
+      "S1": {
+
+        "INVEST": {
+          "INVEST": {"S2": 1.0},
+          "ATTACK": {"S1": 1.0}
+        },
+
+        "ATTACK": {
+          "INVEST": {"S1": 1.0},
+          "ATTACK": {"S0": 1.0}
+        }
+
+      },
+
+      "S2": {
+
+        "INVEST": {
+          "INVEST": {"S2": 1.0},
+          "ATTACK": {"S2": 1.0}
+        },
+
+        "ATTACK": {
+          "INVEST": {"S2": 1.0},
+          "ATTACK": {"S1": 1.0}
+        }
+
+      }
+
+    }
+  }
+}

@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IIEFG · CFR Game Tree</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   FONTS & RESET
+═══════════════════════════════════════════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESIGN TOKENS  — edit these to restyle the whole UI
+═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --bg:       #0d1117;    /* canvas + page background                */
+  --surf:     #161b22;    /* panel background                        */
+  --border:   #21262d;    /* subtle dividers                         */
+  --border2:  #30363d;    /* stronger borders / button outlines      */
+  --text:     #e6edf3;    /* primary text                            */
+  --muted:    #7d8590;    /* secondary / dimmed text                 */
+
+  --red:      #f85149;    /* RED player colour                       */
+  --blue:     #58a6ff;    /* BLUE player colour                      */
+  --green:    #3fb950;    /* positive utility                        */
+  --gold:     #e3b341;    /* terminal nodes                          */
+  --optimal:  #39d353;    /* optimal-path highlight (bright green)   */
+
+  --panel-w:  290px;
+  --topbar-h: 48px;
+}
+
+html, body {
+  height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--text);
+  font-family: 'Inter', sans-serif;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TOP BAR
+═══════════════════════════════════════════════════════════════════════════ */
+#topbar {
+  height: var(--topbar-h); background: var(--surf);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 10px;
+  flex-shrink: 0; z-index: 30; position: relative;
+}
+.tb-logo { font: 700 14px/1 'IBM Plex Mono', monospace; letter-spacing: .5px; }
+.tb-sub  { font: 400 11px/1 'IBM Plex Mono', monospace; color: var(--muted); }
+.spacer  { flex: 1; }
+
+.pill {
+  padding: 3px 10px; border-radius: 20px; border: 1px solid;
+  font: 600 10px/1.5 'IBM Plex Mono', monospace; letter-spacing: .4px;
+}
+.pill-r { color: var(--red);  border-color: rgba(248,81,73,.4);  background: rgba(248,81,73,.08); }
+.pill-b { color: var(--blue); border-color: rgba(88,166,255,.4); background: rgba(88,166,255,.08); }
+.pill-o { color: var(--optimal); border-color: rgba(57,211,83,.4); background: rgba(57,211,83,.08); }
+
+.tb-btn {
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--muted); font: 500 11px 'IBM Plex Mono', monospace;
+  padding: 4px 11px; border-radius: 4px; cursor: pointer; transition: all .15s;
+}
+.tb-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BODY SPLIT
+═══════════════════════════════════════════════════════════════════════════ */
+#body {
+  display: flex;
+  height: calc(100vh - var(--topbar-h));
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SIDE PANEL
+═══════════════════════════════════════════════════════════════════════════ */
+#panel {
+  width: var(--panel-w); flex-shrink: 0;
+  background: var(--surf); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: width .22s ease, opacity .22s ease;
+}
+#panel.hidden { width: 0; opacity: 0; pointer-events: none; }
+
+/* generic panel block */
+.pb { border-bottom: 1px solid var(--border); padding: 11px 14px; flex-shrink: 0; }
+.pb h4 {
+  font: 600 9px/1 'IBM Plex Mono', monospace; letter-spacing: 1.8px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 9px;
+}
+
+/* ── File upload block ── */
+.file-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 7px;
+}
+.file-row:last-child { margin-bottom: 0; }
+
+.file-label {
+  font: 500 11px 'IBM Plex Mono', monospace;
+  white-space: nowrap; flex-shrink: 0;
+}
+.file-label .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.dot-json { background: var(--blue); }
+.dot-red  { background: var(--red); }
+.dot-blue { background: var(--blue); opacity: .6; }
+
+.file-name {
+  flex: 1; font: 400 10px 'IBM Plex Mono', monospace;
+  color: var(--muted); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; text-align: right;
+}
+.file-name.loaded { color: var(--green); }
+
+.file-pick-btn {
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--muted); font: 500 10px 'IBM Plex Mono', monospace;
+  padding: 3px 8px; border-radius: 3px; cursor: pointer;
+  white-space: nowrap; transition: all .15s; flex-shrink: 0;
+}
+.file-pick-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+/* hidden real file inputs */
+input[type=file] { display: none; }
+
+.render-btn {
+  width: 100%; margin-top: 10px;
+  background: var(--blue); color: #000;
+  font: 700 12px 'Inter', sans-serif; letter-spacing: .3px;
+  padding: 8px; border-radius: 4px; border: none;
+  cursor: pointer; transition: all .15s;
+}
+.render-btn:hover { background: #79c0ff; }
+.render-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── JSON inline editor (fallback / paste) ── */
+#ed {
+  flex: 1; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; padding: 11px 14px; gap: 7px;
+}
+#ed h4 {
+  font: 600 9px/1 'IBM Plex Mono', monospace; letter-spacing: 1.8px;
+  text-transform: uppercase; color: var(--muted); flex-shrink: 0;
+}
+#jin {
+  flex: 1; min-height: 0; resize: none; width: 100%;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  color: #79c0ff; font: 400 9.5px/1.65 'IBM Plex Mono', monospace;
+  padding: 9px; outline: none; transition: border-color .15s;
+}
+#jin:focus { border-color: var(--blue); }
+
+/* ── Meta info ── */
+.mrow { display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin: 3px 0; }
+.mk   { color: var(--muted); font-size: 11px; }
+.mv   { font: 600 11px 'IBM Plex Mono', monospace; }
+
+/* ── Legend ── */
+.leg  { display: flex; flex-direction: column; gap: 6px; }
+.li   { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.ld   { width: 12px; height: 12px; border-radius: 50%; border: 2px solid; flex-shrink: 0; }
+.ll   { width: 26px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+
+/* ── Error ── */
+#errmsg {
+  display: none; flex-shrink: 0; margin: 4px 14px 0;
+  font: 400 9.5px 'IBM Plex Mono', monospace;
+  background: rgba(248,81,73,.08); border: 1px solid rgba(248,81,73,.35);
+  color: var(--red); border-radius: 3px; padding: 6px 9px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CANVAS AREA
+═══════════════════════════════════════════════════════════════════════════ */
+#ca { flex: 1; position: relative; overflow: hidden; }
+#cv { display: block; cursor: grab; }
+#cv:active { cursor: grabbing; }
+
+/* zoom buttons */
+#zc { position: absolute; bottom: 14px; right: 14px; display: flex; flex-direction: column; gap: 4px; z-index: 10; }
+.zb {
+  width: 30px; height: 30px; background: var(--surf);
+  border: 1px solid var(--border2); color: var(--muted);
+  border-radius: 4px; cursor: pointer;
+  font: 500 16px 'IBM Plex Mono', monospace;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.zb:hover { border-color: var(--blue); color: var(--blue); }
+
+/* placeholder */
+#ph {
+  position: absolute; inset: 0; display: flex;
+  align-items: center; justify-content: center; pointer-events: none;
+}
+#ph p {
+  font: 400 12px 'IBM Plex Mono', monospace; color: var(--muted);
+  border: 1px dashed var(--border2); padding: 12px 22px; border-radius: 6px;
+  text-align: center; line-height: 1.8;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   HOVER TOOLTIP
+═══════════════════════════════════════════════════════════════════════════ */
+#tip {
+  position: fixed; z-index: 999; pointer-events: none; display: none;
+  background: var(--surf); border: 1px solid var(--border2);
+  border-radius: 6px; padding: 10px 13px; min-width: 170px;
+  font-size: 11px; box-shadow: 0 8px 24px rgba(0,0,0,.6);
+}
+#tip.on { display: block; }
+.th { font: 700 13px 'IBM Plex Mono', monospace; margin-bottom: 7px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.tr { display: flex; justify-content: space-between; gap: 12px; margin: 2px 0; }
+.tk { color: var(--muted); }
+.tv { font: 600 11px 'IBM Plex Mono', monospace; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CFR LEGEND BADGE (bottom-left of canvas)
+═══════════════════════════════════════════════════════════════════════════ */
+#cfr-badge {
+  position: absolute; bottom: 14px; left: 14px; z-index: 10;
+  background: var(--surf); border: 1px solid rgba(57,211,83,.4);
+  border-radius: 6px; padding: 8px 12px; display: none;
+  font: 500 11px 'IBM Plex Mono', monospace; color: var(--muted);
+  line-height: 1.7;
+}
+#cfr-badge.on { display: block; }
+#cfr-badge strong { color: var(--optimal); }
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<div id="topbar">
+  <span class="tb-logo">IIEFG</span>
+  <span class="tb-sub">CFR Game Tree Visualizer</span>
+  <div class="spacer"></div>
+  <span class="pill pill-r">● RED</span>
+  <span class="pill pill-b">● BLUE</span>
+  <span class="pill pill-o" id="cfr-pill" style="display:none">★ CFR Optimal Path</span>
+  <button class="tb-btn" onclick="togglePanel()">⇄ Panel</button>
+</div>
+
+<!-- ── BODY ── -->
+<div id="body">
+
+  <!-- ══ SIDE PANEL ══ -->
+  <div id="panel">
+
+    <!-- File Inputs -->
+    <div class="pb">
+      <h4>Input Files</h4>
+
+      <!-- JSON game file -->
+      <div class="file-row">
+        <span class="file-label"><span class="dot dot-json"></span>Game JSON</span>
+        <span class="file-name" id="fn-json">no file</span>
+        <button class="file-pick-btn" onclick="document.getElementById('fi-json').click()">Browse</button>
+      </div>
+      <input type="file" id="fi-json" accept=".json" onchange="handleFile('json',this)">
+
+      <!-- RED strategy CSV -->
+      <div class="file-row">
+        <span class="file-label"><span class="dot dot-red"></span>RED Strategy</span>
+        <span class="file-name" id="fn-red">no file</span>
+        <button class="file-pick-btn" onclick="document.getElementById('fi-red').click()">Browse</button>
+      </div>
+      <input type="file" id="fi-red" accept=".csv,.txt" onchange="handleFile('red',this)">
+
+      <!-- BLUE strategy CSV -->
+      <div class="file-row">
+        <span class="file-label"><span class="dot dot-blue"></span>BLUE Strategy</span>
+        <span class="file-name" id="fn-blue">no file</span>
+        <button class="file-pick-btn" onclick="document.getElementById('fi-blue').click()">Browse</button>
+      </div>
+      <input type="file" id="fi-blue" accept=".csv,.txt" onchange="handleFile('blue',this)">
+
+      <button class="render-btn" id="render-btn" onclick="parseRender()">▶ Render</button>
+      <div id="errmsg" style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;display:none;background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.35);color:#f85149;border-radius:3px;padding:6px 9px;"></div>
+    </div>
+
+    <!-- Game metadata (populated after render) -->
+    <div class="pb">
+      <h4>Game Info</h4>
+      <div class="mrow"><span class="mk">Game</span>       <span class="mv" id="mg">—</span></div>
+      <div class="mrow"><span class="mk">Max Rounds</span> <span class="mv" id="mr">—</span></div>
+      <div class="mrow"><span class="mk">Init State</span> <span class="mv" id="mi">—</span></div>
+      <div class="mrow"><span class="mk">Zero Sum</span>   <span class="mv" id="mz">—</span></div>
+      <div class="mrow"><span class="mk">CFR Loaded</span> <span class="mv" id="mc">—</span></div>
+    </div>
+
+    <!-- Visual legend -->
+    <div class="pb">
+      <h4>Legend</h4>
+      <div class="leg">
+        <div class="li">
+          <div class="ld" style="border-color:#58a6ff;background:rgba(88,166,255,.08)"></div>
+          Non-terminal state
+        </div>
+        <div class="li">
+          <div class="ld" style="border-color:#e3b341;background:rgba(227,179,65,.08)"></div>
+          Terminal state
+        </div>
+        <div class="li">
+          <div class="ll" style="background:rgba(125,133,144,.4)"></div>
+          All transitions (dimmed)
+        </div>
+        <div class="li">
+          <div class="ll" style="background:var(--optimal);box-shadow:0 0 6px var(--optimal)"></div>
+          CFR optimal path
+        </div>
+      </div>
+    </div>
+
+    <!-- Inline JSON editor fallback -->
+    <div id="ed">
+      <h4>Or paste JSON directly</h4>
+      <textarea id="jin" spellcheck="false" placeholder="Paste game JSON here..."></textarea>
+    </div>
+
+  </div><!-- /panel -->
+
+  <!-- ══ CANVAS ══ -->
+  <div id="ca">
+    <canvas id="cv"></canvas>
+    <div id="zc">
+      <button class="zb" onclick="zoomStep(1.18)">+</button>
+      <button class="zb" onclick="zoomStep(0.847)">−</button>
+    </div>
+    <div id="ph">
+      <p>Load a Game JSON + two strategy CSVs<br>then press Render<br><br>
+         <span style="font-size:10px;opacity:.6">Or paste JSON directly in the panel below ↙</span>
+      </p>
+    </div>
+    <!-- CFR info badge -->
+    <div id="cfr-badge">
+      <strong>★ CFR Optimal Path</strong><br>
+      Greedy trace: highest-probability<br>
+      action at each infoset from root.
+    </div>
+  </div>
+
+</div><!-- /body -->
+
+<div id="tip"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+  JAVASCRIPT
+════════════════════════════════════════════════════════════════════════════ -->
+<script>
+"use strict";
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  LAYOUT CONSTANTS  ← edit these to adjust spacing
+// ─────────────────────────────────────────────────────────────────────────────
+const ROW_GAP  = 160;   // px between round rows    (vertical, top→bottom)
+const COL_GAP  = 100;   // px between sibling nodes (horizontal)
+const NODE_R   = 26;    // node circle radius in px
+const PAD_TOP  = 70;    // top margin before row 0
+const PAD_LEFT = 60;    // left margin
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  EDGE COLOUR PALETTE
+//  One colour per unique (redAction, blueAction) pair.
+//  These colours are used for the dimmed non-optimal edges.
+//  Optimal edges are always drawn in --optimal green.
+// ─────────────────────────────────────────────────────────────────────────────
+const EDGE_PALETTE = [
+  '#58a6ff','#f0883e','#bc8cff','#e3b341',
+  '#f85149','#79c0ff','#7ee787','#ffa657',
+  '#d2a8ff','#ff7b72','#a5d6ff','#56d364'
+];
+const _edgeColMap = {};
+let   _edgeColIdx = 0;
+
+function getEdgeColour(ra, ba) {
+  const k = ra + '|' + ba;
+  if (!_edgeColMap[k]) { _edgeColMap[k] = EDGE_PALETTE[_edgeColIdx % EDGE_PALETTE.length]; _edgeColIdx++; }
+  return _edgeColMap[k];
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  RAW FILE STORE  (hold text content of loaded files)
+// ─────────────────────────────────────────────────────────────────────────────
+const rawFiles = { json: null, red: null, blue: null };
+
+function handleFile(kind, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const nameEl = document.getElementById('fn-' + kind);
+  nameEl.textContent = file.name;
+  nameEl.classList.add('loaded');
+  const reader = new FileReader();
+  reader.onload = e => { rawFiles[kind] = e.target.result; };
+  reader.readAsText(file);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  INFOSET CSV PARSER
+//
+//  Expected format (any whitespace delimiter between Infoset and Strategy):
+//    Infoset       Strategy
+//    i1_1_         "0.0\t1.0"
+//    i1_2_HHL1     "0.5\t0.5"
+//
+//  Returns Map<infosetKey → Float32Array of probabilities>
+// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+//  CSV PARSER  — handles every format variant we've encountered:
+//
+//  Format A (whitespace-delimited, quoted strategy):
+//    i1_1_     "0.0 1.0"          → key=i1_1_,  probs=[0.0, 1.0]
+//
+//  Format B (comma-delimited, quoted strategy with internal commas):
+//    i1_1_   , "0.0,1.0"          → key=i1_1_,  probs=[0.0, 1.0]
+//    NOTE: csv.reader won't see these as quoted because of the space
+//    before the quote, so we strip quotes from every field and re-split.
+//
+//  Format C (comma-delimited, unquoted multi-column strategy):
+//    i2_1_   , 0.5 , 0.5          → key=i2_1_,  probs=[0.5, 0.5]
+//    i2_2_HH , 1   , 0            → key=i2_2_HH, probs=[1.0, 0.0]
+//
+//  Robust approach:
+//    1. Split line on commas to get raw fields.
+//    2. First non-empty field = infoset key (strip whitespace).
+//    3. All remaining fields: strip whitespace + quotes, then split each
+//       on commas and/or whitespace, collect every parseable float.
+// ─────────────────────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const map = new Map();
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Split the entire line on commas
+    const fields = line.split(',').map(f => f.trim());
+
+    // First field is the infoset key
+    const key = fields[0].trim();
+    if (!key || key.toLowerCase().startsWith('infoset')) continue; // skip header
+
+    // Collect all probability values from the remaining fields
+    const probs = [];
+    for (let i = 1; i < fields.length; i++) {
+      // Strip surrounding quotes and whitespace from each field
+      const clean = fields[i].replace(/"/g, '').trim();
+      if (!clean) continue;
+      // Each field may itself contain space-or-comma separated numbers
+      for (const part of clean.split(/[\s,]+/)) {
+        const v = parseFloat(part);
+        if (!isNaN(v)) probs.push(v);
+      }
+    }
+
+    if (probs.length === 0) continue;
+    map.set(key, probs);
+  }
+  return map;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  INFOSET KEY BUILDER
+//
+//  Format: i{player}_{round}_{history}
+//    player  : 1 = RED, 2 = BLUE
+//    round   : 1-indexed
+//    history : concatenated action abbreviations for all prior rounds
+//              e.g. round 2 with prior RED=HOLD, BLUE=LAUNCH_1 → "HL1"
+//
+//  Action abbreviation table (from confirmed spec):
+//    HOLD     → H
+//    LAUNCH_1 → L1
+//    LAUNCH_2 → L2
+// ─────────────────────────────────────────────────────────────────────────────
+function abbrev(action) {
+  if (action === 'HOLD')     return 'H';
+  if (action === 'LAUNCH_1') return 'L1';
+  if (action === 'LAUNCH_2') return 'L2';
+  // Generic fallback: strip underscores, keep uppercase
+  return action.replace(/_/g,'').replace('LAUNCH','L');
+}
+
+// Build infoset keys for a node — returns TWO variants.
+//
+// Format: i{player}_{round}_{actionPairHistory}[{stateId}]
+//
+//   player           : 1=RED, 2=BLUE
+//   round            : 1-indexed
+//   actionPairHistory: prior (RED_abbrev)(BLUE_abbrev) pairs concatenated
+//                      e.g. "HL1" means prior round was RED:H, BLUE:L1
+//   stateId          : appended ONLY when prior transition was stochastic
+//                      (the CSV omits it when outcome was deterministic p=1.0)
+//
+// Because the CSV may or may not include the state suffix depending on whether
+// the transition was stochastic, we generate BOTH variants and the caller
+// tries the state-suffixed key first, then the bare key as fallback.
+//
+// Examples from real CSVs:
+//   i2_1_      → BLUE, round 1, no history, no state (round-1 always bare)
+//   i2_2_HH    → BLUE, round 2, prior=(H,H), no state (deterministic transition)
+//   i2_2_HL1S3 → BLUE, round 2, prior=(H,L1), state=S3 (stochastic transition)
+function buildInfosetKeys(player, round, actionHistory, stateId) {
+  const hist     = actionHistory.map(h => abbrev(h.ra) + abbrev(h.ba)).join('');
+  const withState = `i${player}_${round}_${hist}${stateId}`;
+  const bare      = `i${player}_${round}_${hist}`;
+  return { withState, bare };
+}
+
+// Convenience: look up a strategy map using both key variants.
+// Returns the probability array if found, null otherwise.
+function lookupStrategy(stratMap, player, round, actionHistory, stateId) {
+  if (!stratMap) return null;
+  const { withState, bare } = buildInfosetKeys(player, round, actionHistory, stateId);
+  return stratMap.get(withState) ?? stratMap.get(bare) ?? null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  GLOBAL STATE
+// ─────────────────────────────────────────────────────────────────────────────
+let gameData     = null;
+let treeNodes    = [];   // { id, stateId, round, isTerminal, x, y, actionHistory }
+let treeEdges    = [];   // { fromId, toId, redAction, blueAction, prob, isOptimal }
+let stratRed     = null; // Map<key→probs>
+let stratBlue    = null; // Map<key→probs>
+let optimalEdgeIds = new Set(); // edge fromId→toId keys on the optimal path
+
+let treeW = 0, treeH = 0;
+let canvasW = 0, canvasH = 0;
+let tx = 0, ty = 0, ts = 1;
+let drag = { on:false, sx:0, sy:0, otx:0, oty:0 };
+
+const cv  = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  BUILD TREE  (true expansion — states repeat, one edge per outcome)
+// ─────────────────────────────────────────────────────────────────────────────
+function buildTree(data) {
+  // Reset colour map
+  Object.keys(_edgeColMap).forEach(k => delete _edgeColMap[k]);
+  _edgeColIdx = 0;
+
+  const termSet  = new Set(data.terminal_states);
+  const tmpl     = data.transitions.round_template;
+  const redActs  = data.actions.RED;
+  const blueActs = data.actions.BLUE;
+  const maxRound = data.meta.max_rounds;
+
+  let nodes = [], edges = [], uid = 0;
+  const layers = []; // layers[round] = [nodeId, ...]
+
+  function addNode(stateId, round, actionHistory) {
+    const id = uid++;
+    nodes.push({
+      id, stateId, round,
+      isTerminal: termSet.has(stateId),
+      actionHistory,   // array of { ra, ba } for all edges leading here
+      x: 0, y: 0
+    });
+    (layers[round] || (layers[round] = [])).push(id);
+    return id;
+  }
+
+  // Root: round 0, no history
+  const rootId = addNode(data.initial_state, 0, []);
+  const queue  = [{ nodeId: rootId, stateId: data.initial_state, round: 0, history: [] }];
+
+  while (queue.length > 0) {
+    const { nodeId, stateId, round, history } = queue.shift();
+    if (round >= maxRound || termSet.has(stateId)) continue;
+
+    const stateTrans = tmpl[stateId];
+    if (!stateTrans) continue;
+
+    for (const ra of redActs) {
+      if (!stateTrans[ra]) continue;
+      for (const ba of blueActs) {
+        if (!stateTrans[ra][ba]) continue;
+
+        const outcomes = stateTrans[ra][ba];
+
+        for (const [nextState, prob] of Object.entries(outcomes)) {
+          if (prob <= 0) continue;
+
+          // History for the child = parent history + this action pair
+          const childHistory = [...history, { ra, ba }];
+          const childId = addNode(nextState, round + 1, childHistory);
+
+          edges.push({ fromId: nodeId, toId: childId, redAction: ra, blueAction: ba, prob, isOptimal: false });
+
+          queue.push({ nodeId: childId, stateId: nextState, round: round + 1, history: childHistory });
+        }
+      }
+    }
+  }
+
+  return { nodes, edges, layers };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  COMPUTE OPTIMAL PATH
+//
+//  Algorithm: greedy trace from root
+//    At each non-terminal node, look up:
+//      RED infoset  → get argmax action for RED
+//      BLUE infoset → get argmax action for BLUE
+//    The chosen (redAction, blueAction) pair selects the outgoing edges.
+//    Among those edges (one per outcome state), pick the one with highest
+//    transition probability.  Mark that edge as optimal.  Continue from there.
+//
+//  This gives a single highlighted path root→terminal (or max-round node).
+// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+//  COMPUTE OPTIMAL PATH
+//
+//  Rule (from CFR strategy CSVs only):
+//    At each non-terminal node:
+//      1. Look up RED's infoset  → argmax over RED actions  → chosenRedAction
+//      2. Look up BLUE's infoset → argmax over BLUE actions → chosenBlueAction
+//      3. Mark ALL outgoing edges from this node whose (redAction, blueAction)
+//         matches (chosenRedAction, chosenBlueAction) as isOptimal = true.
+//         This highlights every stochastic outcome of that chosen pair.
+//      4. Recurse into every child node reached by those edges.
+//
+//  Result: a highlighted sub-tree (not just one path) representing exactly
+//  which action pairs the CFR strategies prescribe at each reachable node.
+// ─────────────────────────────────────────────────────────────────────────────
+function computeOptimalPath(data, nodes, edges, stratRed, stratBlue) {
+  if (!stratRed && !stratBlue) return;
+
+  const redActs  = data.actions.RED;
+  const blueActs = data.actions.BLUE;
+
+  // argmax helper: index of highest probability action
+  function argmax(probs) {
+    if (!probs || probs.length === 0) return 0;
+    let best = 0;
+    for (let i = 1; i < probs.length; i++) if (probs[i] > probs[best]) best = i;
+    return best;
+  }
+
+  // BFS: start from root, follow prescribed actions at every reached node
+  const visited = new Set();  // prevent re-processing the same node twice
+  const queue   = [ nodes.find(n => n.round === 0) ];
+
+  while (queue.length > 0) {
+    const node = queue.shift();
+    if (!node || node.isTerminal) continue;
+    if (visited.has(node.id))    continue;
+    visited.add(node.id);
+
+    const { id, stateId, round, actionHistory } = node;
+    const roundLabel = round + 1;  // CSV uses 1-indexed round numbers
+
+    // Look up strategy for this infoset (tries key+stateId first, then bare key)
+    const redProbs  = lookupStrategy(stratRed,  1, roundLabel, actionHistory, stateId);
+    const blueProbs = lookupStrategy(stratBlue, 2, roundLabel, actionHistory, stateId);
+
+    // Determine the prescribed action for each player
+    const chosenRa = redActs [ argmax(redProbs)  ] ?? redActs[0];
+    const chosenBa = blueActs[ argmax(blueProbs) ] ?? blueActs[0];
+
+    // Mark ALL edges from this node matching the chosen (redAction, blueAction) pair.
+    // This covers every stochastic outcome — all highlighted simultaneously.
+    const optEdges = edges.filter(e =>
+      e.fromId     === id       &&
+      e.redAction  === chosenRa &&
+      e.blueAction === chosenBa
+    );
+
+    optEdges.forEach(e => {
+      e.isOptimal = true;
+      // Continue tracing from each child reached by an optimal edge
+      const child = nodes.find(n => n.id === e.toId);
+      if (child && !visited.has(child.id)) queue.push(child);
+    });
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  LAYOUT  — top-to-bottom: round = row (y), position in layer = column (x)
+// ─────────────────────────────────────────────────────────────────────────────
+function layoutTree(nodes, layers) {
+  for (let r = 0; r < layers.length; r++) {
+    const layer = layers[r] || [];
+    const count = layer.length;
+
+    layer.forEach((nodeId, i) => {
+      const node = nodes.find(n => n.id === nodeId);
+      // y increases downward per round
+      node.y = PAD_TOP + r * ROW_GAP;
+      // x centred: spread horizontally
+      node.x = PAD_LEFT + i * COL_GAP - ((count - 1) * COL_GAP) / 2;
+    });
+  }
+
+  // Shift x so min is PAD_LEFT
+  const minX = Math.min(...nodes.map(n => n.x));
+  nodes.forEach(n => n.x += (PAD_LEFT - minX));
+
+  treeW = Math.max(...nodes.map(n => n.x)) + PAD_LEFT  + NODE_R + 60;
+  treeH = Math.max(...nodes.map(n => n.y)) + PAD_TOP   + NODE_R + 60;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  RENDER
+// ─────────────────────────────────────────────────────────────────────────────
+function render() {
+  ctx.clearRect(0, 0, canvasW, canvasH);
+  if (!gameData || !treeNodes.length) return;
+
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.scale(ts, ts);
+
+  drawRowGuides();       // horizontal row bands + "Round N" labels
+  drawEdges();           // all edges (dim non-optimal, bright optimal)
+  drawNodes();           // circles
+
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ROW GUIDES  (horizontal bands for each round row)
+// ─────────────────────────────────────────────────────────────────────────────
+function drawRowGuides() {
+  const rounds = [...new Set(treeNodes.map(n => n.round))].sort((a,b) => a - b);
+
+  rounds.forEach(r => {
+    const cy = PAD_TOP + r * ROW_GAP;
+
+    // Alternating band
+    ctx.fillStyle = r % 2 === 0 ? 'rgba(88,166,255,.013)' : 'rgba(255,255,255,.005)';
+    ctx.fillRect(0, cy - ROW_GAP / 2, treeW + 200, ROW_GAP);
+
+    // Round label — left side
+    const label = r === 0 ? 'START' : `ROUND ${r}`;
+    ctx.font      = '600 10px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = r === 0 ? 'rgba(88,166,255,.75)' : 'rgba(125,133,144,.4)';
+    ctx.fillText(label, 8, cy + 4);
+
+    // Hairline
+    ctx.strokeStyle = 'rgba(125,133,144,.07)';
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, cy - ROW_GAP / 2);
+    ctx.lineTo(treeW + 200, cy - ROW_GAP / 2);
+    ctx.stroke();
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  DRAW ALL EDGES
+//
+//  Non-optimal edges: dimmed, thin, grey
+//  Optimal edge:      bright green, thick, glowing, labelled prominently
+// ─────────────────────────────────────────────────────────────────────────────
+function drawEdges() {
+  const hasCFR = stratRed !== null || stratBlue !== null;
+
+  // Draw non-optimal first (underneath)
+  treeEdges.forEach(edge => {
+    if (edge.isOptimal) return; // draw last
+    drawEdge(edge, hasCFR);
+  });
+
+  // Draw optimal on top
+  treeEdges.forEach(edge => {
+    if (!edge.isOptimal) return;
+    drawEdge(edge, hasCFR);
+  });
+}
+
+function drawEdge(edge, hasCFR) {
+  const from = treeNodes.find(n => n.id === edge.fromId);
+  const to   = treeNodes.find(n => n.id === edge.toId);
+  if (!from || !to) return;
+
+  const isOpt = edge.isOptimal && hasCFR;
+
+  // Visual properties differ for optimal vs non-optimal
+  const colour  = isOpt ? '#39d353' : getEdgeColour(edge.redAction, edge.blueAction);
+  const alpha   = isOpt ? 1.0 : (hasCFR ? 0.12 : 0.3 + edge.prob * 0.5);
+  const lw      = isOpt ? 3.5 : (hasCFR ? 1.0 : 1.0 + edge.prob * 2);
+
+  // Edge start: bottom of parent node; end: top of child node
+  const x1 = from.x,     y1 = from.y + NODE_R + 2;
+  const x2 = to.x,       y2 = to.y   - NODE_R - 2;
+  // Bézier control point: midpoint, pulled slightly toward a neutral centre
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+
+  // ── Line ──
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = colour;
+  ctx.lineWidth   = lw;
+
+  if (isOpt) {
+    ctx.shadowColor = '#39d353';
+    ctx.shadowBlur  = 14;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo(mx, my, x2, y2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // ── Arrowhead ──
+  const t   = 0.9;
+  const ax  = (1-t)*(1-t)*x1 + 2*(1-t)*t*mx + t*t*x2;
+  const ay  = (1-t)*(1-t)*y1 + 2*(1-t)*t*my + t*t*y2;
+  const adx = 2*(1-t)*(mx-x1) + 2*t*(x2-mx);
+  const ady = 2*(1-t)*(my-y1) + 2*t*(y2-my);
+  const ang = Math.atan2(ady, adx);
+
+  ctx.save();
+  ctx.translate(ax, ay); ctx.rotate(ang);
+  ctx.fillStyle   = colour;
+  ctx.globalAlpha = isOpt ? 1 : alpha + 0.1;
+  if (isOpt) { ctx.shadowColor = '#39d353'; ctx.shadowBlur = 10; }
+  ctx.beginPath();
+  ctx.moveTo(8, 0); ctx.lineTo(-7, -4); ctx.lineTo(-7, 4);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  ctx.restore();
+
+  // ── Edge Label ──
+  drawEdgeLabel(mx, my, colour, edge, isOpt, alpha);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  EDGE LABEL BOX
+//  For non-optimal: tiny, very dim
+//  For optimal: full-size, bright, with strategy probabilities shown
+// ─────────────────────────────────────────────────────────────────────────────
+function drawEdgeLabel(lx, ly, colour, edge, isOpt, alpha) {
+  const rS = abbrev(edge.redAction);
+  const bS = abbrev(edge.blueAction);
+  const line1 = `R:${rS}  B:${bS}`;
+  const line2 = `p=${Math.round(edge.prob * 100)}%`;
+
+  const FS = isOpt ? 10.5 : 8.5;
+
+  ctx.save();
+  ctx.font = `500 ${FS}px "IBM Plex Mono", monospace`;
+  const w1 = ctx.measureText(line1).width;
+  ctx.font = `700 ${FS}px "IBM Plex Mono", monospace`;
+  const w2 = ctx.measureText(line2).width;
+
+  const boxW = Math.max(w1, w2) + (isOpt ? 18 : 10);
+  const boxH = FS * 2 + (isOpt ? 14 : 8);
+  const bx   = lx - boxW / 2;
+  const by   = ly - boxH / 2;
+
+  ctx.globalAlpha = isOpt ? 1 : Math.min(alpha + 0.15, 0.5);
+
+  // Background
+  roundRect(bx, by, boxW, boxH, 4);
+  ctx.fillStyle = '#0d1117';
+  ctx.fill();
+
+  // Border
+  ctx.strokeStyle = colour;
+  ctx.lineWidth   = isOpt ? 1.5 : 0.8;
+  ctx.globalAlpha = isOpt ? 0.7 : 0.25;
+  ctx.stroke();
+  ctx.globalAlpha = isOpt ? 1 : Math.min(alpha + 0.2, 0.55);
+
+  // Text line 1 (action pair)
+  ctx.font      = `500 ${FS}px "IBM Plex Mono", monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = isOpt ? 'rgba(230,237,243,.9)' : 'rgba(200,216,232,.5)';
+  ctx.fillText(line1, lx, by + boxH * 0.32);
+
+  // Text line 2 (probability)
+  ctx.font      = `700 ${FS}px "IBM Plex Mono", monospace`;
+  ctx.fillStyle = colour;
+  ctx.fillText(line2, lx, by + boxH * 0.73);
+
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  DRAW NODES
+// ─────────────────────────────────────────────────────────────────────────────
+function drawNodes() {
+  const hasCFR = stratRed !== null || stratBlue !== null;
+
+  // Collect which nodes are on the optimal path
+  const optimalNodeIds = new Set();
+  if (hasCFR) {
+    treeEdges.forEach(e => {
+      if (e.isOptimal) { optimalNodeIds.add(e.fromId); optimalNodeIds.add(e.toId); }
+    });
+  }
+
+  treeNodes.forEach(node => {
+    const { x, y, isTerminal, stateId, id } = node;
+    const isOnPath = optimalNodeIds.has(id);
+
+    const baseCol  = isTerminal ? '#e3b341' : '#58a6ff';
+    const drawCol  = isOnPath  ? '#39d353' : baseCol;
+    const dimmed   = hasCFR && !isOnPath;
+
+    // Glow
+    const grd = ctx.createRadialGradient(x, y, NODE_R * 0.2, x, y, NODE_R * 3);
+    grd.addColorStop(0, isOnPath
+      ? 'rgba(57,211,83,.25)'
+      : isTerminal ? 'rgba(227,179,65,.12)' : 'rgba(88,166,255,.08)');
+    grd.addColorStop(1, 'transparent');
+    ctx.save();
+    ctx.globalAlpha = dimmed ? 0.25 : 1;
+    ctx.beginPath(); ctx.arc(x, y, NODE_R * 3, 0, Math.PI * 2);
+    ctx.fillStyle = grd; ctx.fill();
+
+    // Circle fill
+    ctx.beginPath(); ctx.arc(x, y, NODE_R, 0, Math.PI * 2);
+    ctx.fillStyle = isOnPath
+      ? 'rgba(57,211,83,.12)'
+      : isTerminal ? 'rgba(227,179,65,.09)' : 'rgba(22,27,34,.95)';
+    ctx.fill();
+
+    // Circle border
+    ctx.strokeStyle = drawCol;
+    ctx.lineWidth   = isOnPath ? 2.8 : (isTerminal ? 2.5 : 1.8);
+    ctx.shadowColor = drawCol;
+    ctx.shadowBlur  = isOnPath ? 16 : (isTerminal ? 10 : 5);
+    ctx.stroke();
+    ctx.shadowBlur  = 0;
+
+    // State ID
+    ctx.font         = '700 12px "IBM Plex Mono", monospace';
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle    = isOnPath ? '#39d353' : (isTerminal ? '#e3b341' : '#e6edf3');
+    ctx.fillText(stateId, x, y - 5);
+
+    // Sub-label
+    if (isTerminal) {
+      const u = gameData.terminal_utilities?.[stateId];
+      if (u !== undefined) {
+        const uc = u > 0 ? '#3fb950' : u < 0 ? '#f85149' : '#7d8590';
+        ctx.font = '600 9px "IBM Plex Mono", monospace';
+        ctx.fillStyle = uc;
+        ctx.fillText(`u=${u > 0 ? '+' : ''}${u}`, x, y + 6);
+      }
+    } else {
+      const si = gameData.states?.[stateId];
+      if (si && si.red !== undefined) {
+        ctx.font      = '500 8px "IBM Plex Mono", monospace';
+        ctx.fillStyle = dimmed ? 'rgba(125,133,144,.3)' : 'rgba(125,133,144,.6)';
+        ctx.fillText(`r${si.red} b${si.blue}`, x, y + 6);
+      }
+    }
+
+    ctx.globalAlpha  = 1;
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  UTILITY: rounded-rect path
+// ─────────────────────────────────────────────────────────────────────────────
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w,y, x+w,y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w,y+h, x+w-r,y+h);
+  ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x,y+h, x,y+h-r);
+  ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x,y, x+r,y);
+  ctx.closePath();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  MAIN PARSE + RENDER
+// ─────────────────────────────────────────────────────────────────────────────
+function parseRender() {
+  showError('');
+
+  try {
+    // ── 1. Parse game JSON ──
+    const jsonText = rawFiles.json || document.getElementById('jin').value.trim();
+    if (!jsonText) { showError('No JSON loaded. Use Browse or paste below.'); return; }
+    gameData = JSON.parse(jsonText);
+
+    // ── 2. Parse strategy CSVs (optional) ──
+    stratRed  = rawFiles.red  ? parseCSV(rawFiles.red)  : null;
+    stratBlue = rawFiles.blue ? parseCSV(rawFiles.blue) : null;
+
+    // ── 3. Build tree ──
+    const { nodes, edges, layers } = buildTree(gameData);
+
+    // ── 4. Compute optimal path (if CSVs loaded) ──
+    // Reset isOptimal flags
+    edges.forEach(e => e.isOptimal = false);
+    if (stratRed || stratBlue) {
+      computeOptimalPath(gameData, nodes, edges, stratRed, stratBlue);
+    }
+
+    // ── 5. Layout ──
+    layoutTree(nodes, layers);
+    treeNodes = nodes;
+    treeEdges = edges;
+
+    // ── 6. Update sidebar metadata ──
+    document.getElementById('mg').textContent = gameData.meta?.game       ?? '—';
+    document.getElementById('mr').textContent = gameData.meta?.max_rounds ?? '—';
+    document.getElementById('mi').textContent = gameData.initial_state    ?? '—';
+    document.getElementById('mz').textContent = gameData.meta?.zero_sum   ? 'Yes' : 'No';
+
+    const cfrLoaded = (stratRed ? 'RED ✓ ' : 'RED ✗ ') + (stratBlue ? 'BLUE ✓' : 'BLUE ✗');
+    document.getElementById('mc').textContent = cfrLoaded;
+    document.getElementById('mc').style.color = (stratRed && stratBlue) ? '#3fb950' : '#f0883e';
+
+    // Show/hide CFR UI elements
+    const hasCFR = stratRed || stratBlue;
+    document.getElementById('cfr-pill').style.display  = hasCFR ? '' : 'none';
+    document.getElementById('cfr-badge').classList.toggle('on', !!hasCFR);
+
+    // ── 7. Hide placeholder, fit + render ──
+    document.getElementById('ph').style.display = 'none';
+    fitView();
+
+  } catch(e) {
+    showError('✗ ' + e.message);
+    console.error(e);
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('errmsg');
+  if (!msg) { el.style.display = 'none'; return; }
+  el.textContent   = msg;
+  el.style.display = 'block';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  FIT VIEW
+// ─────────────────────────────────────────────────────────────────────────────
+function fitView() {
+  if (!treeNodes.length) return;
+  const area = cv.parentElement;
+  canvasW = area.clientWidth; canvasH = area.clientHeight;
+  cv.width = canvasW; cv.height = canvasH;
+
+  const pad = 60;
+  ts = Math.min((canvasW - pad) / treeW, (canvasH - pad) / treeH, 1.8);
+  tx = (canvasW - treeW * ts) / 2;
+  ty = (canvasH - treeH * ts) / 2;
+  render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ZOOM / PAN
+// ─────────────────────────────────────────────────────────────────────────────
+function zoomStep(f) {
+  tx = canvasW/2 - (canvasW/2 - tx)*f;
+  ty = canvasH/2 - (canvasH/2 - ty)*f;
+  ts *= f; render();
+}
+
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rc = cv.getBoundingClientRect();
+  const mx = e.clientX - rc.left, my = e.clientY - rc.top;
+  const f  = e.deltaY < 0 ? 1.1 : 0.91;
+  tx = mx-(mx-tx)*f; ty = my-(my-ty)*f; ts*=f; render();
+}, { passive:false });
+
+cv.addEventListener('mousedown', e => {
+  drag.on=true; drag.sx=e.clientX; drag.sy=e.clientY; drag.otx=tx; drag.oty=ty;
+});
+cv.addEventListener('mousemove', e => {
+  if (drag.on) { tx=drag.otx+(e.clientX-drag.sx); ty=drag.oty+(e.clientY-drag.sy); render(); }
+  else showTooltip(e);
+});
+cv.addEventListener('mouseup',    () => { drag.on=false; });
+cv.addEventListener('mouseleave', () => {
+  drag.on=false;
+  document.getElementById('tip').classList.remove('on');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  HOVER TOOLTIP
+// ─────────────────────────────────────────────────────────────────────────────
+function showTooltip(e) {
+  const rc = cv.getBoundingClientRect();
+  const mx = (e.clientX-rc.left-tx)/ts, my = (e.clientY-rc.top-ty)/ts;
+  const hit = treeNodes.find(n => Math.hypot(n.x-mx, n.y-my) < NODE_R+5);
+  const tip = document.getElementById('tip');
+
+  if (hit && gameData) {
+    const si  = gameData.states?.[hit.stateId] || {};
+    const u   = gameData.terminal_utilities?.[hit.stateId];
+    const uc  = u>0?'#3fb950':u<0?'#f85149':'#7d8590';
+    const hcol = hit.isTerminal?'#e3b341':'#58a6ff';
+
+    // Check if this node is on optimal path
+    const onPath = treeEdges.some(e => e.isOptimal && (e.fromId===hit.id||e.toId===hit.id));
+
+    let html = `<div class="th" style="color:${onPath?'#39d353':hcol}">${hit.stateId}${onPath?' ★':''}</div>`;
+    html += tipRow('Round',    hit.round);
+    html += tipRow('Terminal', hit.isTerminal ? '<span style="color:#e3b341">Yes</span>' : 'No');
+    if (si.red!==undefined) {
+      html += tipRow('RED units',  `<span style="color:#f85149">${si.red}</span>`);
+      html += tipRow('BLUE units', `<span style="color:#58a6ff">${si.blue}</span>`);
+    }
+    if (u!==undefined) html += tipRow('Utility', `<span style="color:${uc}">${u>0?'+':''}${u}</span>`);
+
+    // Show infoset keys for this node
+    if (!hit.isTerminal && gameData) {
+      const r1 = hit.round + 1;
+      const { withState: kR } = buildInfosetKeys(1, r1, hit.actionHistory, hit.stateId);
+      const { withState: kB } = buildInfosetKeys(2, r1, hit.actionHistory, hit.stateId);
+      // Show the key that actually matched in the CSV (with-state preferred)
+      const dispKR = stratRed  && stratRed.get(kR)  ? kR : buildInfosetKeys(1, r1, hit.actionHistory, hit.stateId).bare;
+      const dispKB = stratBlue && stratBlue.get(kB) ? kB : buildInfosetKeys(2, r1, hit.actionHistory, hit.stateId).bare;
+      html += tipRow('RED infoset',  `<span style="color:#7d8590;font-size:9px">${dispKR}</span>`);
+      html += tipRow('BLUE infoset', `<span style="color:#7d8590;font-size:9px">${dispKB}</span>`);
+    }
+
+    tip.innerHTML = html;
+    tip.classList.add('on');
+    tip.style.left = (e.clientX+16)+'px';
+    tip.style.top  = (e.clientY-8) +'px';
+  } else {
+    tip.classList.remove('on');
+  }
+}
+function tipRow(k,v) { return `<div class="tr"><span class="tk">${k}</span><span class="tv">${v}</span></div>`; }
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  PANEL TOGGLE
+// ─────────────────────────────────────────────────────────────────────────────
+function togglePanel() {
+  document.getElementById('panel').classList.toggle('hidden');
+  setTimeout(() => { resizeCanvas(); fitView(); }, 230);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  RESIZE
+// ─────────────────────────────────────────────────────────────────────────────
+function resizeCanvas() {
+  const a = cv.parentElement;
+  canvasW = a.clientWidth; canvasH = a.clientHeight;
+  cv.width = canvasW; cv.height = canvasH;
+  render();
+}
+
+window.addEventListener('resize', () => { resizeCanvas(); fitView(); });
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  BOOT  — just resize canvas, wait for user to load files
+// ─────────────────────────────────────────────────────────────────────────────
+resizeCanvas();
+</script>
+</body>
+</html>

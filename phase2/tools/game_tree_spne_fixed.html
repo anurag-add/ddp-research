@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Air Combat SPNE – Interactive Tree</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070d14; --surf:#0d1520; --surf2:#111d2c;
+  --border:#1a2940; --border2:#243650;
+  --text:#d4e5f7; --muted:#4a6a8a;
+  --blue:#5ba3f5; --red:#f05a50;
+  --gold:#e8b84b; --green:#3dba6a; --purple:#9b72f5;
+  --panel-w:300px; --top-h:48px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:'IBM Plex Mono',monospace;user-select:none}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px)}
+
+/* ── TOPBAR ── */
+#topbar{
+  height:var(--top-h);display:flex;align-items:center;padding:0 16px;gap:10px;
+  background:linear-gradient(90deg,#0a1520,#0d1929);
+  border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:50}
+.tb-brand{font:700 11px/1 'IBM Plex Mono',monospace;letter-spacing:2.5px;color:var(--blue);text-transform:uppercase;white-space:nowrap}
+.tb-name{font:400 9px/1 'IBM Plex Mono',monospace;color:var(--muted);
+  padding-left:12px;border-left:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.spacer{flex:1}
+.pill{padding:3px 9px;border-radius:2px;border:1px solid;font:600 9px/1.5 'IBM Plex Mono',monospace;letter-spacing:.5px}
+.p-blue{color:var(--blue);border-color:rgba(91,163,245,.4);background:rgba(91,163,245,.06)}
+.p-red{color:var(--red);border-color:rgba(240,90,80,.4);background:rgba(240,90,80,.06)}
+.tb-btn{background:transparent;border:1px solid var(--border2);color:var(--muted);
+  font:500 10px 'IBM Plex Mono',monospace;padding:5px 11px;border-radius:2px;cursor:pointer;
+  transition:all .15s;white-space:nowrap}
+.tb-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ── LAYOUT ── */
+#layout{display:flex;height:calc(100vh - var(--top-h))}
+
+/* ── LEFT PANEL ── */
+#lpanel{width:var(--panel-w);flex-shrink:0;background:var(--surf);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.lp-sec{padding:11px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.lp-sec h4{font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:1.8px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+
+.file-row{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.file-row:last-child{margin-bottom:0}
+.fdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.fd-j{background:var(--green)}.fd-b{background:var(--blue)}.fd-r{background:var(--red)}
+.flabel{font:500 10px 'IBM Plex Mono',monospace;color:var(--gold);flex-shrink:0;min-width:34px}
+.fname{flex:1;font:400 9px 'IBM Plex Mono',monospace;color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.fname.ok{color:var(--green)}
+.fbtn{background:transparent;border:1px solid var(--border2);color:var(--muted);
+  font:500 9px 'IBM Plex Mono',monospace;padding:3px 7px;border-radius:2px;
+  cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0}
+.fbtn:hover{border-color:var(--gold);color:var(--gold)}
+input[type=file]{display:none}
+
+.mrow{display:flex;justify-content:space-between;align-items:center;font-size:10px;margin:3px 0}
+.mk{color:var(--muted)}.mv{font:600 10px 'IBM Plex Mono',monospace;color:var(--text)}
+
+#lp-info{flex:1;overflow-y:auto;padding:12px 14px}
+#lp-info::-webkit-scrollbar{width:4px}
+#lp-info::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.inf-h{font:700 11px 'IBM Plex Mono',monospace;color:var(--blue);margin-bottom:8px;
+  letter-spacing:.4px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.inf-row{display:flex;justify-content:space-between;align-items:center;margin:4px 0;font-size:10px}
+.inf-k{color:var(--muted)}.inf-v{font-weight:600;font-size:10px}
+.ph-msg{color:var(--muted);font-size:10px;line-height:1.75;font-style:italic}
+.dv{border:none;border-top:1px solid var(--border);margin:8px 0}
+
+.strat-block{margin:9px 0}
+.sp-head{font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:1.5px;
+  text-transform:uppercase;margin-bottom:6px;padding:3px 7px;border-radius:2px;display:inline-block}
+.sp-head.b{color:var(--blue);background:rgba(91,163,245,.08);border:1px solid rgba(91,163,245,.2)}
+.sp-head.r{color:var(--red);background:rgba(240,90,80,.08);border:1px solid rgba(240,90,80,.2)}
+.sa{display:flex;align-items:center;gap:7px;margin:3px 0}
+.sa-l{font:500 9px 'IBM Plex Mono',monospace;color:var(--muted);min-width:26px}
+.sa-bw{flex:1;height:5px;background:rgba(255,255,255,.04);border-radius:1px;overflow:hidden}
+.sa-bf{height:100%;border-radius:1px;transition:width .3s}
+.sa-p{font:700 9px 'IBM Plex Mono',monospace;min-width:34px;text-align:right;color:var(--muted)}
+.sa-p.hi{color:var(--gold)}
+
+.term-badge{display:inline-block;padding:2px 8px;border-radius:2px;font:700 9px 'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase}
+.tw{background:rgba(61,186,106,.12);color:var(--green);border:1px solid rgba(61,186,106,.3)}
+.tl{background:rgba(240,90,80,.12);color:var(--red);border:1px solid rgba(240,90,80,.3)}
+.td{background:rgba(232,184,75,.1);color:var(--gold);border:1px solid rgba(232,184,75,.25)}
+.teog{background:rgba(240,90,80,.1);color:var(--red);border:1px solid rgba(240,90,80,.35)}
+
+/* ── CANVAS AREA ── */
+#canvas-wrap{flex:1;position:relative;overflow:hidden}
+svg{width:100%;height:100%;cursor:grab}
+svg:active{cursor:grabbing}
+
+/* ── LEGEND & HINT ── */
+#legend{position:fixed;bottom:12px;right:14px;background:rgba(7,13,20,.94);
+  border:1px solid var(--border);border-radius:4px;padding:9px 13px;
+  font-size:9px;color:var(--muted);line-height:2;z-index:100;pointer-events:none}
+#legend>div{display:flex;align-items:center;gap:7px}
+.ldot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.llin{height:2px;width:20px;flex-shrink:0;border-radius:1px}
+#hint{position:fixed;bottom:12px;left:calc(var(--panel-w) + 12px);
+  background:rgba(7,13,20,.82);border:1px solid var(--border);border-radius:4px;
+  padding:6px 11px;font-size:9px;color:var(--muted);z-index:100;pointer-events:none;line-height:1.7}
+kbd{display:inline-block;background:var(--surf2);border:1px solid var(--border2);
+  border-radius:2px;padding:0 4px;font:inherit;font-size:8px;color:var(--text)}
+
+/* ── ZOOM ── */
+#zc{position:absolute;bottom:50px;right:14px;display:flex;flex-direction:column;gap:4px;z-index:20}
+.zb{width:27px;height:27px;background:var(--surf);border:1px solid var(--border2);color:var(--muted);
+  border-radius:3px;cursor:pointer;font:500 14px 'IBM Plex Mono',monospace;
+  display:flex;align-items:center;justify-content:center;transition:all .15s}
+.zb:hover{border-color:var(--gold);color:var(--gold)}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span class="tb-brand">⚔ SPNE Explorer</span>
+  <span id="tb-name" class="tb-name">Air Combat Interactive Tree</span>
+  <span class="spacer"></span>
+  <span id="pill-blue" class="pill p-blue">BLUE</span>
+  <span id="pill-red"  class="pill p-red">RED</span>
+  <button class="tb-btn" onclick="fitView(true)">⊡ Fit</button>
+  <button class="tb-btn" onclick="followEquilibrium()">⚡ Eq. Path</button>
+  <button class="tb-btn" onclick="collapseAll()">⊟ Reset</button>
+</div>
+
+<div id="layout">
+  <div id="lpanel">
+    <!-- Files -->
+    <div class="lp-sec">
+      <h4>Data Files</h4>
+      <div class="file-row">
+        <div class="fdot fd-j"></div><span class="flabel">JSON</span>
+        <span class="fname" id="fn-json">not loaded</span>
+        <button class="fbtn" onclick="document.getElementById('fi-json').click()">Load</button>
+        <input type="file" id="fi-json" accept=".json" onchange="handleFile('json',this)">
+      </div>
+      <div class="file-row">
+        <div class="fdot fd-b"></div><span class="flabel">BLUE</span>
+        <span class="fname" id="fn-blue">not loaded</span>
+        <button class="fbtn" onclick="document.getElementById('fi-blue').click()">Load</button>
+        <input type="file" id="fi-blue" accept=".csv" onchange="handleFile('blue',this)">
+      </div>
+      <div class="file-row">
+        <div class="fdot fd-r"></div><span class="flabel">RED</span>
+        <span class="fname" id="fn-red">not loaded</span>
+        <button class="fbtn" onclick="document.getElementById('fi-red').click()">Load</button>
+        <input type="file" id="fi-red" accept=".csv" onchange="handleFile('red',this)">
+      </div>
+    </div>
+
+    <!-- Meta -->
+    <div class="lp-sec" id="lp-meta" style="display:none">
+      <h4>Game Info</h4>
+      <div class="mrow"><span class="mk">Players</span><span class="mv" id="mi-players">–</span></div>
+      <div class="mrow"><span class="mk">Rounds</span><span class="mv"  id="mi-rounds">–</span></div>
+      <div class="mrow"><span class="mk">Init State</span><span class="mv" id="mi-init">–</span></div>
+      <div class="mrow"><span class="mk">Zero-Sum</span><span class="mv" id="mi-zs">–</span></div>
+    </div>
+
+    <!-- Node info (scrollable) -->
+    <div id="lp-info">
+      <p class="ph-msg">Click any node on the tree to inspect<br>its SPNE strategy profile.<br><br>
+        Gold edges are in the equilibrium<br>support. Thicker = higher joint prob.</p>
+    </div>
+  </div>
+
+  <div id="canvas-wrap">
+    <svg id="svg">
+      <defs>
+        <filter id="glow-gold" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="3.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-blue" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="2.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <marker id="arr-gold" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+          <path d="M0,0.5 L6,3.5 L0,6.5 Z" fill="#e8b84b" opacity="0.9"/>
+        </marker>
+        <marker id="arr-dim" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+          <path d="M0,0.5 L5,3 L0,5.5 Z" fill="rgba(255,255,255,0.6)"/>
+        </marker>
+        <marker id="arr-gold-bold" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+          <path d="M0,0.5 L8,4.5 L0,8.5 Z" fill="#e8b84b"/>
+        </marker>
+      </defs>
+      <g id="canvas">
+        <g id="gLinks"></g>
+        <g id="gNodes"></g>
+      </g>
+    </svg>
+    <div id="zc">
+      <button class="zb" onclick="zoomBy(1.3)">+</button>
+      <button class="zb" onclick="zoomBy(0.77)">−</button>
+    </div>
+  </div>
+</div>
+
+<div id="legend">
+  <div><div class="llin" style="background:var(--gold);opacity:.9"></div>SPNE equilibrium edge</div>
+  <div><div class="llin" style="background:var(--border2)"></div>Off-equilibrium / background edge</div>
+  <div><div class="ldot" style="background:rgba(91,163,245,.1);border:1.5px solid var(--blue)"></div>Active (non-terminal) state</div>
+  <div><div class="ldot" style="background:rgba(232,184,75,.08);border:1.5px solid var(--gold)"></div>Terminal state</div>
+  <div><div class="ldot" style="background:transparent;border:1.5px dashed var(--purple)"></div>Collapsed (hidden subtree)</div>
+  <div><div class="ldot" style="background:rgba(240,90,80,.07);border:2px dashed var(--red)"></div>Max-rounds end state</div>
+</div>
+<div id="hint">
+  <kbd>R</kbd> fit view &nbsp;<kbd>F</kbd> follow equilibrium &nbsp;<kbd>C</kbd> reset tree &nbsp; Click node to expand / inspect
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+
+// ── DATA INJECTION (replaced by shell script) ──────────────────
+const rawFiles = {
+    json: `{
+  "meta": {
+    "game": "air_force_wargame",
+    "theater": "contested airspace \\u2013 peer vs. peer",
+    "players": [
+      "BLUE",
+      "RED"
+    ],
+    "zero_sum": true,
+    "max_rounds": 4,
+    "description": [
+      "Two-player zero-sum air-campaign game.",
+      "Resources tracked per side: fighter squadrons (0-2), strike packages (0-1), SAM batteries (0-1).",
+      "Simultaneous moves each round (BLUE declares first, RED declares without observing BLUE).",
+      "Terminal states end the game immediately; otherwise play continues to max_rounds.",
+      "Payoff equals utility of the terminal (or final) state reached.",
+      "Historical calibration sources: Gulf War 1991 attrition data, Israeli AF exchange ratios,",
+      "  NATO Kosovo 1999 SEAD effectiveness (~65-75%), modern BVR loss-per-sortie estimates (~3-5%),",
+      "  peer-vs-peer fighter exchange ratio estimates (1:1 to 1.5:1 in contested BVR).",
+      "Actions available each round:",
+      "  HOLD          \\u2013 conserve assets, no offensive commitment.",
+      "  FIGHTER_SWEEP \\u2013 commit fighter squadrons offensively (OCA/DCA sweep).",
+      "  STRIKE        \\u2013 launch strike package against enemy airbases or ground assets.",
+      "  SEAD          \\u2013 Suppression of Enemy Air Defenses (ARMs + EW jamming)."
+    ]
+  },
+  "actions": {
+    "BLUE": [
+      "HOLD",
+      "FIGHTER_SWEEP",
+      "STRIKE",
+      "SEAD"
+    ],
+    "RED": [
+      "HOLD",
+      "FIGHTER_SWEEP",
+      "STRIKE",
+      "SEAD"
+    ]
+  },
+  "states": {
+    "S_BALANCED": {
+      "blue": 3,
+      "red": 3
+    },
+    "S_BLUE_ADV": {
+      "blue": 3,
+      "red": 3
+    },
+    "S_RED_ADV": {
+      "blue": 3,
+      "red": 3
+    },
+    "S_BLUE_SEAD": {
+      "blue": 3,
+      "red": 3
+    },
+    "S_RED_SEAD": {
+      "blue": 3,
+      "red": 3
+    },
+    "S_PARITY_LOW": {
+      "blue": 3,
+      "red": 3
+    },
+    "S_BLUE_WIN": {
+      "blue": 0,
+      "red": 0
+    },
+    "S_RED_WIN": {
+      "blue": 0,
+      "red": 0
+    },
+    "S_DRAW": {
+      "blue": 0,
+      "red": 0
+    }
+  },
+  "initial_state": "S_BALANCED",
+  "terminal_states": [
+    "S_BLUE_WIN",
+    "S_RED_WIN",
+    "S_DRAW"
+  ],
+  "terminal_utilities": {
+    "S_BLUE_WIN": 2,
+    "S_RED_WIN": -2,
+    "S_DRAW": 0
+  },
+  "end_of_game_utilities": {
+    "S_BALANCED": 0.0,
+    "S_BLUE_ADV": 1.0,
+    "S_RED_ADV": -1.0,
+    "S_BLUE_SEAD": 0.5,
+    "S_RED_SEAD": -0.5,
+    "S_PARITY_LOW": -0.1
+  },
+  "historical_notes": {
+    "FIGHTER_SWEEP_vs_FIGHTER_SWEEP": "Peer BVR combat exchange ~1:1 to 1.5:1 (RAND studies); both sides expect one sqdn loss ~40% of engagements.",
+    "STRIKE_vs_HOLD": "Uncontested strike (no CAP, active SAM) ~85-95% effective (Gulf War 1991); loss rate <2% per sortie.",
+    "STRIKE_vs_FIGHTER_SWEEP": "Intercepted strike mission loss rate rises to 8-15% per sortie (historical Vietnam, Falklands data).",
+    "SEAD_vs_HOLD": "SEAD vs active SAM: 55-70% suppression/kill probability per mission (Kosovo 1999 NATO data); SAM operator EMCON reduces this to ~35%.",
+    "SEAD_vs_FIGHTER_SWEEP": "SEAD aircraft are vulnerable to fighters; escort improves survival but resource-intensive.",
+    "COMBINED_attrition": "Modern peer conflict: expect ~3-5% loss rate per sortie in contested airspace (CSBA estimates)."
+  },
+  "transitions": {
+    "round_template": {
+      "S_BALANCED": {
+        "HOLD": {
+          "HOLD": {
+            "S_BALANCED": 1.0
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.6,
+            "S_BALANCED": 0.35,
+            "S_BLUE_ADV": 0.05
+          },
+          "STRIKE": {
+            "S_RED_ADV": 0.3,
+            "S_RED_SEAD": 0.25,
+            "S_BALANCED": 0.35,
+            "S_RED_WIN": 0.1
+          },
+          "SEAD": {
+            "S_RED_SEAD": 0.65,
+            "S_BALANCED": 0.35
+          }
+        },
+        "FIGHTER_SWEEP": {
+          "HOLD": {
+            "S_BLUE_ADV": 0.6,
+            "S_BALANCED": 0.35,
+            "S_RED_ADV": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_PARITY_LOW": 0.4,
+            "S_BLUE_ADV": 0.2,
+            "S_RED_ADV": 0.15,
+            "S_BALANCED": 0.1,
+            "S_BLUE_WIN": 0.05,
+            "S_RED_WIN": 0.05,
+            "S_DRAW": 0.05
+          },
+          "STRIKE": {
+            "S_BLUE_ADV": 0.35,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.15,
+            "S_BALANCED": 0.15,
+            "S_RED_WIN": 0.05,
+            "S_BLUE_WIN": 0.05
+          },
+          "SEAD": {
+            "S_BLUE_ADV": 0.3,
+            "S_RED_SEAD": 0.3,
+            "S_PARITY_LOW": 0.25,
+            "S_BALANCED": 0.15
+          }
+        },
+        "STRIKE": {
+          "HOLD": {
+            "S_BLUE_ADV": 0.3,
+            "S_BLUE_SEAD": 0.2,
+            "S_BALANCED": 0.3,
+            "S_RED_ADV": 0.1,
+            "S_BLUE_WIN": 0.1
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.35,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.2,
+            "S_BALANCED": 0.1,
+            "S_RED_WIN": 0.05,
+            "S_BLUE_WIN": 0.05
+          },
+          "STRIKE": {
+            "S_PARITY_LOW": 0.3,
+            "S_BLUE_ADV": 0.15,
+            "S_RED_ADV": 0.15,
+            "S_BALANCED": 0.2,
+            "S_BLUE_WIN": 0.1,
+            "S_RED_WIN": 0.1
+          },
+          "SEAD": {
+            "S_RED_SEAD": 0.3,
+            "S_BLUE_ADV": 0.25,
+            "S_PARITY_LOW": 0.25,
+            "S_BALANCED": 0.2
+          }
+        },
+        "SEAD": {
+          "HOLD": {
+            "S_BLUE_SEAD": 0.55,
+            "S_BALANCED": 0.35,
+            "S_RED_ADV": 0.1
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.4,
+            "S_BLUE_SEAD": 0.25,
+            "S_BALANCED": 0.2,
+            "S_PARITY_LOW": 0.15
+          },
+          "STRIKE": {
+            "S_BLUE_SEAD": 0.3,
+            "S_RED_ADV": 0.3,
+            "S_PARITY_LOW": 0.2,
+            "S_BALANCED": 0.2
+          },
+          "SEAD": {
+            "S_BLUE_SEAD": 0.35,
+            "S_RED_SEAD": 0.25,
+            "S_PARITY_LOW": 0.2,
+            "S_BALANCED": 0.2
+          }
+        }
+      },
+      "S_BLUE_ADV": {
+        "HOLD": {
+          "HOLD": {
+            "S_BLUE_ADV": 1.0
+          },
+          "FIGHTER_SWEEP": {
+            "S_BLUE_ADV": 0.65,
+            "S_BALANCED": 0.2,
+            "S_PARITY_LOW": 0.1,
+            "S_RED_ADV": 0.05
+          },
+          "STRIKE": {
+            "S_BLUE_ADV": 0.75,
+            "S_PARITY_LOW": 0.15,
+            "S_RED_ADV": 0.1
+          },
+          "SEAD": {
+            "S_BLUE_ADV": 0.6,
+            "S_PARITY_LOW": 0.25,
+            "S_BALANCED": 0.15
+          }
+        },
+        "FIGHTER_SWEEP": {
+          "HOLD": {
+            "S_BLUE_WIN": 0.4,
+            "S_BLUE_ADV": 0.45,
+            "S_PARITY_LOW": 0.1,
+            "S_RED_ADV": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_BLUE_WIN": 0.4,
+            "S_BLUE_ADV": 0.35,
+            "S_PARITY_LOW": 0.15,
+            "S_RED_ADV": 0.05,
+            "S_DRAW": 0.05
+          },
+          "STRIKE": {
+            "S_BLUE_WIN": 0.35,
+            "S_BLUE_ADV": 0.45,
+            "S_PARITY_LOW": 0.15,
+            "S_RED_ADV": 0.05
+          },
+          "SEAD": {
+            "S_BLUE_WIN": 0.3,
+            "S_BLUE_ADV": 0.4,
+            "S_PARITY_LOW": 0.2,
+            "S_RED_ADV": 0.1
+          }
+        },
+        "STRIKE": {
+          "HOLD": {
+            "S_BLUE_WIN": 0.35,
+            "S_BLUE_ADV": 0.45,
+            "S_PARITY_LOW": 0.1,
+            "S_RED_ADV": 0.1
+          },
+          "FIGHTER_SWEEP": {
+            "S_BLUE_WIN": 0.25,
+            "S_BLUE_ADV": 0.4,
+            "S_PARITY_LOW": 0.2,
+            "S_RED_ADV": 0.1,
+            "S_BALANCED": 0.05
+          },
+          "STRIKE": {
+            "S_BLUE_WIN": 0.25,
+            "S_BLUE_ADV": 0.4,
+            "S_PARITY_LOW": 0.2,
+            "S_RED_ADV": 0.1,
+            "S_BALANCED": 0.05
+          },
+          "SEAD": {
+            "S_BLUE_WIN": 0.2,
+            "S_BLUE_ADV": 0.35,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.1,
+            "S_BALANCED": 0.1
+          }
+        },
+        "SEAD": {
+          "HOLD": {
+            "S_BLUE_WIN": 0.35,
+            "S_BLUE_ADV": 0.5,
+            "S_PARITY_LOW": 0.1,
+            "S_RED_ADV": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_BLUE_WIN": 0.2,
+            "S_BLUE_ADV": 0.45,
+            "S_PARITY_LOW": 0.2,
+            "S_RED_ADV": 0.1,
+            "S_DRAW": 0.05
+          },
+          "STRIKE": {
+            "S_BLUE_WIN": 0.2,
+            "S_BLUE_ADV": 0.4,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.1,
+            "S_BALANCED": 0.05
+          },
+          "SEAD": {
+            "S_BLUE_WIN": 0.2,
+            "S_BLUE_ADV": 0.45,
+            "S_PARITY_LOW": 0.2,
+            "S_RED_ADV": 0.1,
+            "S_BALANCED": 0.05
+          }
+        }
+      },
+      "S_RED_ADV": {
+        "HOLD": {
+          "HOLD": {
+            "S_RED_ADV": 1.0
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_WIN": 0.4,
+            "S_RED_ADV": 0.45,
+            "S_PARITY_LOW": 0.1,
+            "S_BLUE_ADV": 0.05
+          },
+          "STRIKE": {
+            "S_RED_WIN": 0.35,
+            "S_RED_ADV": 0.45,
+            "S_PARITY_LOW": 0.1,
+            "S_BLUE_ADV": 0.1
+          },
+          "SEAD": {
+            "S_RED_WIN": 0.3,
+            "S_RED_ADV": 0.4,
+            "S_PARITY_LOW": 0.2,
+            "S_BLUE_ADV": 0.1
+          }
+        },
+        "FIGHTER_SWEEP": {
+          "HOLD": {
+            "S_RED_ADV": 0.65,
+            "S_BALANCED": 0.2,
+            "S_PARITY_LOW": 0.1,
+            "S_BLUE_ADV": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_WIN": 0.4,
+            "S_RED_ADV": 0.35,
+            "S_PARITY_LOW": 0.15,
+            "S_BLUE_ADV": 0.05,
+            "S_DRAW": 0.05
+          },
+          "STRIKE": {
+            "S_RED_ADV": 0.45,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.15,
+            "S_RED_WIN": 0.1,
+            "S_BALANCED": 0.05
+          },
+          "SEAD": {
+            "S_RED_ADV": 0.55,
+            "S_PARITY_LOW": 0.25,
+            "S_BALANCED": 0.15,
+            "S_BLUE_ADV": 0.05
+          }
+        },
+        "STRIKE": {
+          "HOLD": {
+            "S_RED_ADV": 0.75,
+            "S_PARITY_LOW": 0.15,
+            "S_BLUE_ADV": 0.1
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.6,
+            "S_PARITY_LOW": 0.2,
+            "S_BLUE_ADV": 0.15,
+            "S_BALANCED": 0.05
+          },
+          "STRIKE": {
+            "S_RED_ADV": 0.55,
+            "S_PARITY_LOW": 0.2,
+            "S_BLUE_ADV": 0.15,
+            "S_BALANCED": 0.1
+          },
+          "SEAD": {
+            "S_RED_ADV": 0.5,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.15,
+            "S_BALANCED": 0.1
+          }
+        },
+        "SEAD": {
+          "HOLD": {
+            "S_RED_ADV": 0.6,
+            "S_BALANCED": 0.25,
+            "S_BLUE_ADV": 0.1,
+            "S_DRAW": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_WIN": 0.2,
+            "S_RED_ADV": 0.45,
+            "S_PARITY_LOW": 0.2,
+            "S_BLUE_ADV": 0.1,
+            "S_BALANCED": 0.05
+          },
+          "STRIKE": {
+            "S_RED_WIN": 0.2,
+            "S_RED_ADV": 0.4,
+            "S_PARITY_LOW": 0.2,
+            "S_BLUE_ADV": 0.1,
+            "S_BALANCED": 0.1
+          },
+          "SEAD": {
+            "S_RED_WIN": 0.15,
+            "S_RED_ADV": 0.35,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.1,
+            "S_BALANCED": 0.15
+          }
+        }
+      },
+      "S_BLUE_SEAD": {
+        "HOLD": {
+          "HOLD": {
+            "S_BLUE_SEAD": 1.0
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.5,
+            "S_BLUE_SEAD": 0.4,
+            "S_BLUE_ADV": 0.1
+          },
+          "STRIKE": {
+            "S_RED_ADV": 0.25,
+            "S_PARITY_LOW": 0.3,
+            "S_BLUE_SEAD": 0.35,
+            "S_RED_WIN": 0.1
+          },
+          "SEAD": {
+            "S_PARITY_LOW": 0.4,
+            "S_BLUE_SEAD": 0.45,
+            "S_BLUE_ADV": 0.15
+          }
+        },
+        "FIGHTER_SWEEP": {
+          "HOLD": {
+            "S_BLUE_ADV": 0.55,
+            "S_BLUE_SEAD": 0.3,
+            "S_RED_ADV": 0.1,
+            "S_BLUE_WIN": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_PARITY_LOW": 0.3,
+            "S_BLUE_ADV": 0.3,
+            "S_BLUE_SEAD": 0.15,
+            "S_RED_ADV": 0.1,
+            "S_BLUE_WIN": 0.1,
+            "S_RED_WIN": 0.05
+          },
+          "STRIKE": {
+            "S_BLUE_ADV": 0.35,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.15,
+            "S_BLUE_SEAD": 0.15,
+            "S_BLUE_WIN": 0.05,
+            "S_RED_WIN": 0.05
+          },
+          "SEAD": {
+            "S_BLUE_ADV": 0.35,
+            "S_PARITY_LOW": 0.3,
+            "S_BLUE_SEAD": 0.2,
+            "S_RED_ADV": 0.1,
+            "S_BLUE_WIN": 0.05
+          }
+        },
+        "STRIKE": {
+          "HOLD": {
+            "S_BLUE_WIN": 0.4,
+            "S_BLUE_ADV": 0.35,
+            "S_BLUE_SEAD": 0.2,
+            "S_RED_ADV": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_BLUE_WIN": 0.2,
+            "S_RED_ADV": 0.3,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.15,
+            "S_BLUE_SEAD": 0.1
+          },
+          "STRIKE": {
+            "S_BLUE_WIN": 0.25,
+            "S_BLUE_ADV": 0.25,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.15,
+            "S_BLUE_SEAD": 0.1
+          },
+          "SEAD": {
+            "S_BLUE_WIN": 0.2,
+            "S_BLUE_ADV": 0.3,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.15,
+            "S_BLUE_SEAD": 0.1
+          }
+        },
+        "SEAD": {
+          "HOLD": {
+            "S_BLUE_SEAD": 0.7,
+            "S_BLUE_ADV": 0.2,
+            "S_RED_ADV": 0.1
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.35,
+            "S_BLUE_SEAD": 0.3,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.1
+          },
+          "STRIKE": {
+            "S_PARITY_LOW": 0.3,
+            "S_BLUE_SEAD": 0.25,
+            "S_RED_ADV": 0.25,
+            "S_BLUE_ADV": 0.1,
+            "S_RED_WIN": 0.1
+          },
+          "SEAD": {
+            "S_BLUE_SEAD": 0.4,
+            "S_PARITY_LOW": 0.35,
+            "S_RED_ADV": 0.15,
+            "S_BLUE_ADV": 0.1
+          }
+        }
+      },
+      "S_RED_SEAD": {
+        "HOLD": {
+          "HOLD": {
+            "S_RED_SEAD": 1.0
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.55,
+            "S_RED_SEAD": 0.3,
+            "S_BLUE_ADV": 0.1,
+            "S_RED_WIN": 0.05
+          },
+          "STRIKE": {
+            "S_RED_WIN": 0.35,
+            "S_RED_ADV": 0.35,
+            "S_RED_SEAD": 0.2,
+            "S_BLUE_ADV": 0.1
+          },
+          "SEAD": {
+            "S_PARITY_LOW": 0.4,
+            "S_RED_SEAD": 0.45,
+            "S_RED_ADV": 0.15
+          }
+        },
+        "FIGHTER_SWEEP": {
+          "HOLD": {
+            "S_BLUE_ADV": 0.5,
+            "S_RED_SEAD": 0.35,
+            "S_RED_ADV": 0.1,
+            "S_BLUE_WIN": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_PARITY_LOW": 0.3,
+            "S_RED_ADV": 0.3,
+            "S_RED_SEAD": 0.15,
+            "S_BLUE_ADV": 0.1,
+            "S_RED_WIN": 0.1,
+            "S_BLUE_WIN": 0.05
+          },
+          "STRIKE": {
+            "S_RED_ADV": 0.35,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.15,
+            "S_RED_SEAD": 0.15,
+            "S_RED_WIN": 0.05,
+            "S_BLUE_WIN": 0.05
+          },
+          "SEAD": {
+            "S_RED_ADV": 0.35,
+            "S_PARITY_LOW": 0.3,
+            "S_RED_SEAD": 0.2,
+            "S_BLUE_ADV": 0.1,
+            "S_RED_WIN": 0.05
+          }
+        },
+        "STRIKE": {
+          "HOLD": {
+            "S_BLUE_ADV": 0.25,
+            "S_BLUE_SEAD": 0.2,
+            "S_RED_SEAD": 0.3,
+            "S_RED_ADV": 0.15,
+            "S_BLUE_WIN": 0.1
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_WIN": 0.25,
+            "S_BLUE_ADV": 0.15,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.2,
+            "S_RED_SEAD": 0.15
+          },
+          "STRIKE": {
+            "S_RED_WIN": 0.2,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.2,
+            "S_RED_ADV": 0.15,
+            "S_RED_SEAD": 0.2
+          },
+          "SEAD": {
+            "S_RED_WIN": 0.15,
+            "S_BLUE_SEAD": 0.25,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.2,
+            "S_RED_SEAD": 0.15
+          }
+        },
+        "SEAD": {
+          "HOLD": {
+            "S_BLUE_SEAD": 0.4,
+            "S_RED_SEAD": 0.4,
+            "S_PARITY_LOW": 0.15,
+            "S_RED_ADV": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.4,
+            "S_RED_SEAD": 0.3,
+            "S_PARITY_LOW": 0.2,
+            "S_BLUE_ADV": 0.1
+          },
+          "STRIKE": {
+            "S_RED_ADV": 0.3,
+            "S_RED_SEAD": 0.25,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_WIN": 0.1,
+            "S_BLUE_ADV": 0.1
+          },
+          "SEAD": {
+            "S_BLUE_SEAD": 0.25,
+            "S_RED_SEAD": 0.3,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.1,
+            "S_BLUE_ADV": 0.1
+          }
+        }
+      },
+      "S_PARITY_LOW": {
+        "HOLD": {
+          "HOLD": {
+            "S_PARITY_LOW": 1.0
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.55,
+            "S_PARITY_LOW": 0.3,
+            "S_BLUE_ADV": 0.1,
+            "S_RED_WIN": 0.05
+          },
+          "STRIKE": {
+            "S_RED_ADV": 0.25,
+            "S_RED_SEAD": 0.2,
+            "S_PARITY_LOW": 0.3,
+            "S_RED_WIN": 0.2,
+            "S_BLUE_ADV": 0.05
+          },
+          "SEAD": {
+            "S_RED_SEAD": 0.55,
+            "S_PARITY_LOW": 0.35,
+            "S_DRAW": 0.1
+          }
+        },
+        "FIGHTER_SWEEP": {
+          "HOLD": {
+            "S_BLUE_ADV": 0.55,
+            "S_PARITY_LOW": 0.3,
+            "S_RED_ADV": 0.1,
+            "S_BLUE_WIN": 0.05
+          },
+          "FIGHTER_SWEEP": {
+            "S_DRAW": 0.3,
+            "S_BLUE_ADV": 0.3,
+            "S_RED_ADV": 0.2,
+            "S_PARITY_LOW": 0.1,
+            "S_BLUE_WIN": 0.05,
+            "S_RED_WIN": 0.05
+          },
+          "STRIKE": {
+            "S_BLUE_ADV": 0.35,
+            "S_RED_ADV": 0.2,
+            "S_PARITY_LOW": 0.2,
+            "S_DRAW": 0.15,
+            "S_BLUE_WIN": 0.05,
+            "S_RED_WIN": 0.05
+          },
+          "SEAD": {
+            "S_BLUE_ADV": 0.35,
+            "S_RED_SEAD": 0.25,
+            "S_PARITY_LOW": 0.25,
+            "S_DRAW": 0.1,
+            "S_RED_ADV": 0.05
+          }
+        },
+        "STRIKE": {
+          "HOLD": {
+            "S_BLUE_ADV": 0.3,
+            "S_BLUE_SEAD": 0.2,
+            "S_PARITY_LOW": 0.25,
+            "S_RED_ADV": 0.1,
+            "S_BLUE_WIN": 0.15
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.35,
+            "S_PARITY_LOW": 0.25,
+            "S_BLUE_ADV": 0.2,
+            "S_DRAW": 0.1,
+            "S_RED_WIN": 0.05,
+            "S_BLUE_WIN": 0.05
+          },
+          "STRIKE": {
+            "S_DRAW": 0.3,
+            "S_BLUE_WIN": 0.2,
+            "S_RED_WIN": 0.2,
+            "S_PARITY_LOW": 0.15,
+            "S_BLUE_ADV": 0.1,
+            "S_RED_ADV": 0.05
+          },
+          "SEAD": {
+            "S_RED_SEAD": 0.25,
+            "S_BLUE_ADV": 0.25,
+            "S_PARITY_LOW": 0.25,
+            "S_DRAW": 0.15,
+            "S_RED_ADV": 0.1
+          }
+        },
+        "SEAD": {
+          "HOLD": {
+            "S_BLUE_SEAD": 0.55,
+            "S_PARITY_LOW": 0.35,
+            "S_RED_ADV": 0.1
+          },
+          "FIGHTER_SWEEP": {
+            "S_RED_ADV": 0.4,
+            "S_BLUE_SEAD": 0.25,
+            "S_PARITY_LOW": 0.2,
+            "S_DRAW": 0.1,
+            "S_BLUE_ADV": 0.05
+          },
+          "STRIKE": {
+            "S_BLUE_SEAD": 0.25,
+            "S_RED_ADV": 0.3,
+            "S_PARITY_LOW": 0.25,
+            "S_DRAW": 0.15,
+            "S_BLUE_ADV": 0.05
+          },
+          "SEAD": {
+            "S_BLUE_SEAD": 0.3,
+            "S_RED_SEAD": 0.3,
+            "S_DRAW": 0.25,
+            "S_PARITY_LOW": 0.1,
+            "S_BLUE_ADV": 0.05
+          }
+        }
+      }
+    }
+  }
+}
+`,
+    blue: `Infoset,Strategy
+i1_1_S_BALANCED,0.000000,1.000000,0.000000,0.000000
+i1_2_S_BALANCED,0.000000,1.000000,0.000000,0.000000
+i1_3_S_BALANCED,0.000000,1.000000,0.000000,0.000000
+i1_4_S_BALANCED,0.000000,1.000000,0.000000,0.000000
+i1_1_S_BLUE_ADV,0.000000,1.000000,0.000000,0.000000
+i1_2_S_BLUE_ADV,0.000000,1.000000,0.000000,0.000000
+i1_3_S_BLUE_ADV,0.000000,1.000000,0.000000,0.000000
+i1_4_S_BLUE_ADV,0.000000,1.000000,0.000000,0.000000
+i1_1_S_BLUE_SEAD,0.000000,0.000000,1.000000,0.000000
+i1_2_S_BLUE_SEAD,0.000000,0.000000,1.000000,0.000000
+i1_3_S_BLUE_SEAD,0.000000,0.000000,1.000000,0.000000
+i1_4_S_BLUE_SEAD,0.000000,0.786517,0.213483,0.000000
+i1_1_S_PARITY_LOW,0.000000,1.000000,0.000000,0.000000
+i1_2_S_PARITY_LOW,0.000000,1.000000,0.000000,0.000000
+i1_3_S_PARITY_LOW,0.000000,1.000000,0.000000,0.000000
+i1_4_S_PARITY_LOW,0.000000,1.000000,0.000000,0.000000
+i1_1_S_RED_ADV,0.000000,0.000000,0.814143,0.185857
+i1_2_S_RED_ADV,0.000000,0.000000,0.763008,0.236992
+i1_3_S_RED_ADV,0.000000,0.000000,0.680437,0.319563
+i1_4_S_RED_ADV,0.000000,0.000000,0.580645,0.419355
+i1_1_S_RED_SEAD,0.000000,0.000000,0.000000,1.000000
+i1_2_S_RED_SEAD,0.000000,0.000000,0.000000,1.000000
+i1_3_S_RED_SEAD,0.000000,0.840232,0.000000,0.159768
+i1_4_S_RED_SEAD,0.000000,0.848485,0.000000,0.151515
+`,
+    red:  `Infoset,Strategy
+i2_1_S_BALANCED,0.000000,1.000000,0.000000,0.000000
+i2_2_S_BALANCED,0.000000,1.000000,0.000000,0.000000
+i2_3_S_BALANCED,0.000000,1.000000,0.000000,0.000000
+i2_4_S_BALANCED,0.000000,1.000000,0.000000,0.000000
+i2_1_S_BLUE_ADV,0.000000,0.000000,0.000000,1.000000
+i2_2_S_BLUE_ADV,0.000000,0.000000,0.000000,1.000000
+i2_3_S_BLUE_ADV,0.000000,0.000000,0.000000,1.000000
+i2_4_S_BLUE_ADV,0.000000,0.000000,0.000000,1.000000
+i2_1_S_BLUE_SEAD,0.000000,1.000000,0.000000,0.000000
+i2_2_S_BLUE_SEAD,0.000000,1.000000,0.000000,0.000000
+i2_3_S_BLUE_SEAD,0.000000,1.000000,0.000000,0.000000
+i2_4_S_BLUE_SEAD,0.000000,0.842697,0.157303,0.000000
+i2_1_S_PARITY_LOW,0.000000,1.000000,0.000000,0.000000
+i2_2_S_PARITY_LOW,0.000000,1.000000,0.000000,0.000000
+i2_3_S_PARITY_LOW,0.000000,1.000000,0.000000,0.000000
+i2_4_S_PARITY_LOW,0.000000,1.000000,0.000000,0.000000
+i2_1_S_RED_ADV,0.924436,0.075564,0.000000,0.000000
+i2_2_S_RED_ADV,0.876745,0.123255,0.000000,0.000000
+i2_3_S_RED_ADV,0.819005,0.180995,0.000000,0.000000
+i2_4_S_RED_ADV,0.645161,0.354839,0.000000,0.000000
+i2_1_S_RED_SEAD,0.000000,1.000000,0.000000,0.000000
+i2_2_S_RED_SEAD,0.000000,1.000000,0.000000,0.000000
+i2_3_S_RED_SEAD,0.000000,0.902596,0.000000,0.097404
+i2_4_S_RED_SEAD,0.000000,0.868687,0.000000,0.131313
+`
+};
+window.addEventListener("load", () => {
+    if (typeof parseRender === "function") setTimeout(parseRender, 200);
+});
+
+// ── CONSTANTS ──────────────────────────────────────────────────
+const NW = 114, NH = 78;
+const LAYER_W   = 250;
+const NODE_GAP  = 16;
+const DURATION  = 370;
+const HISTORY_LEVELS = 2;
+const EPSILON   = 0.004;
+
+// ── GLOBAL STATE ───────────────────────────────────────────────
+let gameData = null, stratBlue = null, stratRed = null;
+let ROOT = null, _uid = 0, _selectedId = -1;
+
+// ── ABBREVIATIONS ──────────────────────────────────────────────
+function abbrev(a) {
+  if (!a) return '?';
+  if (a === 'HOLD')     return 'H';
+  if (a === 'LAUNCH_1') return 'L1';
+  if (a === 'LAUNCH_2') return 'L2';
+  return a.replace(/LAUNCH_/g,'L').replace(/_/g,'');
+}
+
+// ── CSV PARSER ─────────────────────────────────────────────────
+function parseCSV(text) {
+  const m = new Map();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    const fs = line.split(',').map(f => f.trim());
+    const key = fs[0];
+    if (!key || key.toLowerCase().startsWith('infoset')) continue;
+    const probs = fs.slice(1).map(parseFloat).filter(v => !isNaN(v));
+    if (probs.length) m.set(key, probs);
+  }
+  return m;
+}
+
+// ── INFOSET KEY ─────────────────────────────────────────────────
+// Matches backward_induction.py exactly:
+//   HOLD → H, LAUNCH_X → LX, everything else kept verbatim
+function keyAbbrev(a) {
+  if (!a) return '';
+  if (a === 'HOLD') return 'H';
+  return a.replace(/LAUNCH_/g, 'L');
+}
+// Strategies are Markovian: keyed by (state, round) only, not history.
+// CSV format: i{player}_{round}_{stateId}
+function infoKey(player, round, stateId) {
+  return `i${player}_${round}_${stateId}`;
+}
+function lookupStrat(map, player, round, stateId) {
+  if (!map) return null;
+  return map.get(infoKey(player, round, stateId)) ?? null;
+}
+
+// ── TREE NODE ───────────────────────────────────────────────────
+function makeNode(stateId, round, hist, parent, parentEdge) {
+  const termSet     = new Set(gameData.terminal_states);
+  const isTermState = termSet.has(stateId);
+  const isEOG       = !isTermState && round > gameData.meta.max_rounds;
+  const isTerm      = isTermState || isEOG;
+  const si          = gameData.states[stateId] || {};
+  const bs = isTerm ? null : lookupStrat(stratBlue, 1, round, stateId);
+  const rs = isTerm ? null : lookupStrat(stratRed,  2, round, stateId);
+  const eogUtils = gameData.end_of_game_utilities || {};
+  const util = isTermState ? gameData.terminal_utilities[stateId]
+             : isEOG       ? eogUtils[stateId]
+             : undefined;
+  return {
+    id: _uid++, stateId, round, hist, parent, parentEdge,
+    isTerm, isEOG, util,
+    si, blueActs: gameData.actions.BLUE, redActs: gameData.actions.RED,
+    bs, rs,
+    children: null, _children: null, x_cur:0, y_cur:0
+  };
+}
+
+// ── BUILD CHILDREN ──────────────────────────────────────────────
+function buildChildren(node) {
+  if (node.isTerm || node.round > gameData.meta.max_rounds) return [];
+  const trans = (gameData.transitions.round_template||{})[node.stateId];
+  if (!trans) return [];
+  const termSet = new Set(gameData.terminal_states);
+  const out = [];
+  for (const ba of node.blueActs) {
+    if (!trans[ba]) continue;
+    for (const ra of node.redActs) {
+      if (!trans[ba][ra]) continue;
+      const outs = trans[ba][ra];
+      const entries = Object.entries(outs);
+      const stoch = entries.length > 1 || (entries.length === 1 && entries[0][1] < 1.0);
+      for (const [ns, prob] of entries) {
+        if (prob <= 0) continue;
+        const childHist = [...node.hist, {blueAction:ba, redAction:ra, resultState:ns, wasStochastic:stoch}];
+        const child = makeNode(ns, node.round+1, childHist, node, {blueAction:ba, redAction:ra, prob});
+        out.push(child);
+      }
+    }
+  }
+  return out;
+}
+
+// ── EXPAND / COLLAPSE / PRUNE ───────────────────────────────────
+function collapseSubtree(n) {
+  if (n.children) { n.children.forEach(collapseSubtree); n._children = n.children; n.children = null; }
+}
+function pruneHistory(focus) {
+  let cur = focus, lvl = 0;
+  while (cur.parent) {
+    const p = cur.parent; lvl++;
+    if (lvl > HISTORY_LEVELS && p.children) {
+      p.children.forEach(sib => { if (sib !== cur) collapseSubtree(sib); });
+    }
+    cur = p;
+  }
+}
+function expand(n) {
+  if (n.isTerm) return;
+  if (n._children) { n.children = n._children; n._children = null; n.children.forEach(c => c.parent = n); }
+  else if (!n.children) { n.children = buildChildren(n); }
+  pruneHistory(n); update(n);
+}
+function collapse(n) {
+  if (n.children) { n._children = n.children; n.children = null; }
+  update(n);
+}
+function toggle(n) { if (n.isTerm) return; n.children ? collapse(n) : expand(n); }
+function collapseAll() {
+  if (!ROOT) return;
+  collapseSubtree(ROOT); ROOT.children = null; ROOT._children = null; expand(ROOT);
+}
+
+// ── SPNE EDGE WEIGHT ────────────────────────────────────────────
+function spneWeight(pd, cd) {
+  const e = cd.parentEdge; if (!e) return 0;
+  const bi = (pd.blueActs||[]).indexOf(e.blueAction);
+  const ri = (pd.redActs ||[]).indexOf(e.redAction);
+  if (bi<0||ri<0) return 0;
+  const bp = pd.bs ? (pd.bs[bi]||0) : 0;
+  const rp = pd.rs ? (pd.rs[ri]||0) : 0;
+  return bp * rp;
+}
+function inSPNE(pd, cd) {
+  const w = spneWeight(pd, cd);
+  return w > EPSILON * EPSILON;
+}
+
+// ── D3 SETUP ────────────────────────────────────────────────────
+const svg    = d3.select('#svg');
+const canvas = d3.select('#canvas');
+const gLinks = d3.select('#gLinks');
+const gNodes = d3.select('#gNodes');
+const cw = () => document.getElementById('canvas-wrap').clientWidth;
+const ch = () => document.getElementById('canvas-wrap').clientHeight;
+
+const zoom = d3.zoom().scaleExtent([0.004,40])
+  .on('zoom', e => canvas.attr('transform', e.transform));
+svg.call(zoom);
+
+const treeLayout = d3.tree()
+  .nodeSize([NH + NODE_GAP, LAYER_W])
+  .separation((a,b) => a.parent === b.parent ? 1 : 1.25);
+
+// ── MAIN UPDATE / RENDER ────────────────────────────────────────
+function update(src) {
+  const hier = d3.hierarchy(ROOT, d => d.children || []);
+  treeLayout(hier);
+  const hnodes = hier.descendants();
+  const hlinks = hier.links();
+
+  // D3 tree: hn.x = spread (vertical), hn.y = depth (horizontal)
+  // Horizontal layout: screen_x = hn.y, screen_y = hn.x
+  hnodes.forEach(hn => { hn.data.x_new = hn.y; hn.data.y_new = hn.x; });
+
+  const sx0 = src ? (src.x_cur ?? src.x_new) : 0;
+  const sy0 = src ? (src.y_cur ?? src.y_new) : 0;
+
+  // ── LINKS ────────────────────────────────────────────────────
+  function lPath(sx,sy,tx,ty) {
+    const mx = (sx+tx)/2;
+    return `M${sx+NW},${sy+NH/2} C${mx},${sy+NH/2} ${mx},${ty+NH/2} ${tx},${ty+NH/2}`;
+  }
+  const lSel = gLinks.selectAll('path.lk')
+    .data(hlinks, lk => `${lk.source.data.id}→${lk.target.data.id}`);
+  const lEnt = lSel.enter().append('path').attr('class','lk')
+    .attr('fill','none').attr('d', lPath(sx0,sy0,sx0,sy0)).attr('stroke-opacity',0);
+
+  const lMrg = lSel.merge(lEnt);
+  lMrg.each(function(lk) {
+    const pd = lk.source.data, cd = lk.target.data;
+    const spne = inSPNE(pd, cd);
+    const wt   = spneWeight(pd, cd);
+    d3.select(this)
+      .attr('stroke',         spne ? '#e8b84b' : 'rgba(255,255,255,0.55)')
+      .attr('stroke-width',   spne ? Math.max(2.5, 2.5 + wt*7) : 0.9)
+      .attr('stroke-opacity', spne ? Math.min(1.0, 0.75 + wt*0.25) : 0.5)
+      .attr('marker-end',     spne ? 'url(#arr-gold-bold)' : 'url(#arr-dim)')
+      .attr('filter',         (spne && wt > 0.1) ? 'url(#glow-gold)' : 'none');
+  });
+  lMrg.transition().duration(DURATION)
+    .attr('d', lk => lPath(lk.source.data.x_new, lk.source.data.y_new,
+                           lk.target.data.x_new, lk.target.data.y_new));
+  lSel.exit().transition().duration(DURATION)
+    .attr('d', lPath(sx0,sy0,sx0,sy0)).attr('stroke-opacity',0).remove();
+
+  // ── EDGE LABELS (SPNE only) ──────────────────────────────────
+  const elSel = gLinks.selectAll('g.elbl')
+    .data(hlinks.filter(lk => inSPNE(lk.source.data, lk.target.data)),
+          lk => `el-${lk.source.data.id}→${lk.target.data.id}`);
+  const elEnt = elSel.enter().append('g').attr('class','elbl').attr('opacity',0)
+    .attr('transform', `translate(${sx0+NW/2},${sy0+NH/2})`);
+  elEnt.append('rect').attr('rx',2)
+    .attr('fill','rgba(7,13,20,.9)').attr('stroke','rgba(232,184,75,.3)').attr('stroke-width',0.7);
+  elEnt.append('text').attr('class','el1').attr('text-anchor','middle')
+    .attr('fill','rgba(212,229,247,.5)').attr('font-family','IBM Plex Mono,monospace')
+    .attr('font-size',7.5).attr('font-weight','500');
+  elEnt.append('text').attr('class','el2').attr('text-anchor','middle')
+    .attr('fill','#e8b84b').attr('font-family','IBM Plex Mono,monospace')
+    .attr('font-size',7).attr('font-weight','700');
+
+  const elMrg = elSel.merge(elEnt);
+  elMrg.each(function(lk) {
+    const pd = lk.source.data, cd = lk.target.data, e = cd.parentEdge||{};
+    const wt = spneWeight(pd, cd);
+    const bi = (pd.blueActs||[]).indexOf(e.blueAction);
+    const ri = (pd.redActs ||[]).indexOf(e.redAction);
+    const bp = (pd.bs && bi>=0) ? Math.round((pd.bs[bi]||0)*100) : 0;
+    const rp = (pd.rs && ri>=0) ? Math.round((pd.rs[ri]||0)*100) : 0;
+    const l1 = `B:${abbrev(e.blueAction)}(${bp}%) · R:${abbrev(e.redAction)}(${rp}%)`;
+    const l2 = `trans:${Math.round((e.prob||0)*100)}%  joint:${Math.round(wt*100)}%`;
+    const g = d3.select(this);
+    g.select('.el1').text(l1); g.select('.el2').text(l2);
+    const bw = Math.max(l1.length, l2.length) * 5.1 + 14, bh = 22;
+    g.select('rect').attr('x',-bw/2).attr('y',-12).attr('width',bw).attr('height',bh)
+      .attr('stroke','rgba(232,184,75,.5)').attr('stroke-width',1.0);
+    g.select('.el1').attr('y',-1.5).attr('fill','#e8b84b').attr('font-weight','700').attr('font-size',7.8);
+    g.select('.el2').attr('y',8.5).attr('fill','rgba(212,229,247,.7)').attr('font-size',7);
+  });
+  elMrg.transition().duration(DURATION).attr('opacity',1)
+    .attr('transform', lk => {
+      const sx = lk.source.data.x_new+NW, sy = lk.source.data.y_new+NH/2;
+      const tx = lk.target.data.x_new,    ty = lk.target.data.y_new+NH/2;
+      return `translate(${(sx+tx)/2},${(sy+ty)/2})`;
+    });
+  elSel.exit().transition().duration(DURATION).attr('opacity',0).remove();
+
+  // ── NODES ────────────────────────────────────────────────────
+  const nSel = gNodes.selectAll('g.nd')
+    .data(hnodes, hn => hn.data.id);
+  const nEnt = nSel.enter().append('g').attr('class','nd')
+    .attr('transform', `translate(${sx0},${sy0})`)
+    .style('opacity',0)
+    .style('cursor', d => d.data.isTerm ? 'default' : 'pointer');
+
+  nEnt.append('rect').attr('class','nbg').attr('width',NW).attr('height',NH).attr('rx',4);
+
+  // State ID label
+  nEnt.append('text').attr('class','nlbl-state')
+    .attr('x',NW/2).attr('y',20).attr('text-anchor','middle')
+    .attr('font-family','IBM Plex Mono,monospace').attr('font-weight','700').attr('font-size',15);
+
+  // Sub-info line
+  nEnt.append('text').attr('class','nlbl-sub')
+    .attr('x',NW/2).attr('y',32).attr('text-anchor','middle')
+    .attr('font-family','IBM Plex Mono,monospace').attr('font-weight','400').attr('font-size',7.5);
+
+  // Strategy hint (dominant actions or utility)
+  nEnt.append('text').attr('class','nlbl-hint')
+    .attr('x',NW/2).attr('y',44).attr('text-anchor','middle')
+    .attr('font-family','IBM Plex Mono,monospace').attr('font-weight','600').attr('font-size',8);
+
+  // Strategy bars BG
+  nEnt.append('rect').attr('class','sbgB').attr('x',6).attr('y',50).attr('height',5).attr('rx',1)
+    .attr('fill','rgba(255,255,255,.04)');
+  nEnt.append('rect').attr('class','sbgR').attr('x',6).attr('y',59).attr('height',5).attr('rx',1)
+    .attr('fill','rgba(255,255,255,.04)');
+  nEnt.append('text').attr('class','slbB').attr('x',3).attr('y',55.5)
+    .attr('font-size',5.5).attr('font-family','IBM Plex Mono,monospace').attr('font-weight','700')
+    .attr('fill','rgba(91,163,245,.45)').text('B');
+  nEnt.append('text').attr('class','slbR').attr('x',3).attr('y',64.5)
+    .attr('font-size',5.5).attr('font-family','IBM Plex Mono,monospace').attr('font-weight','700')
+    .attr('fill','rgba(240,90,80,.45)').text('R');
+
+  // Expand icon
+  nEnt.append('text').attr('class','nicon')
+    .attr('x',NW-5).attr('y',NH-4).attr('text-anchor','end')
+    .attr('font-size',9).attr('font-family','monospace');
+
+  // Hit overlay — always read datum from the parent <g> element (which D3
+  // keeps current via the data join) rather than from the child rect's own
+  // __data__ (which is set once at creation time and never refreshed).
+  nEnt.append('rect').attr('class','nhit').attr('width',NW).attr('height',NH).attr('fill','transparent')
+    .on('mouseenter', function(e) {
+      const nd = d3.select(this.parentNode).datum().data;
+      updatePanel(nd);
+    })
+    .on('click', function(e) {
+      e.stopPropagation();
+      const nd = d3.select(this.parentNode).datum().data;
+      _selectedId = nd.id;
+      toggle(nd);
+      updatePanel(nd);
+    });
+
+  const nMrg = nSel.merge(nEnt);
+  nMrg.each(function(hn) {
+    const nd = hn.data;
+    const sel = nd.id === _selectedId;
+    const g = d3.select(this);
+    const bw = NW - 12;
+
+    // Background
+    g.select('.nbg')
+      .attr('fill',   nd.isEOG ? 'rgba(240,90,80,.07)' : nd.isTerm ? 'rgba(232,184,75,.06)' : (sel ? 'rgba(91,163,245,.07)' : 'rgba(13,21,32,.97)'))
+      .attr('stroke', nd.isEOG ? (sel ? '#f05a50' : 'rgba(240,90,80,.85)') : nd.isTerm
+        ? (sel ? '#e8b84b' : 'rgba(232,184,75,.55)')
+        : (nd.children ? 'rgba(91,163,245,.65)' : (nd._children ? 'rgba(155,114,245,.45)' : 'rgba(91,163,245,.28)')))
+      .attr('stroke-width',    nd.isEOG ? 2.0 : nd.isTerm ? 1.6 : (sel ? 1.8 : 1.1))
+      .attr('stroke-dasharray', nd.isEOG ? '5,2' : (!nd.isTerm && !nd.children && nd._children) ? '4,2' : 'none')
+      .attr('filter', sel ? 'url(#glow-blue)' : 'none');
+
+    g.select('.nlbl-state')
+      .attr('fill', nd.isEOG ? '#f05a50' : nd.isTerm ? '#e8b84b' : '#d4e5f7')
+      .text(nd.stateId);
+
+    // Build a compact si summary from whatever keys exist (game-agnostic)
+    let siPrefix = '';
+    if (!nd.isTerm && nd.si) {
+      const vals = Object.entries(nd.si).map(([k,v]) => `${k[0].toUpperCase()}:${v}`).join(' ');
+      if (vals) siPrefix = vals + ' · ';
+    }
+    const subTxt = nd.isEOG
+      ? `MAX RDS · R${nd.round}`
+      : nd.isTerm
+        ? `TERMINAL · R${nd.round}`
+        : `${siPrefix}R${nd.round}`;
+    g.select('.nlbl-sub')
+      .attr('fill', nd.isEOG ? 'rgba(240,90,80,.7)' : 'rgba(74,106,138,.75)')
+      .text(subTxt);
+
+    // Hint line
+    if (nd.isTerm && nd.util !== undefined) {
+      const uc = nd.util>0 ? '#3dba6a' : nd.util<0 ? '#f05a50' : '#4a6a8a';
+      const lbl = nd.isEOG ? `eog=${nd.util>0?'+':''}${nd.util}` : `u=${nd.util>0?'+':''}${nd.util}`;
+      g.select('.nlbl-hint').attr('fill',uc).text(lbl);
+    } else if (!nd.isTerm) {
+      let hint='';
+      if (nd.bs) { const bi=nd.bs.indexOf(Math.max(...nd.bs)); hint=`B*:${abbrev(nd.blueActs[bi])}`; }
+      if (nd.rs) { const ri=nd.rs.indexOf(Math.max(...nd.rs)); hint+=(hint?' ':'')+`R*:${abbrev(nd.redActs[ri])}`; }
+      g.select('.nlbl-hint').attr('fill','rgba(232,184,75,.6)').text(hint);
+    } else { g.select('.nlbl-hint').text(''); }
+
+    // Strategy bars
+    const showBars = !nd.isTerm;
+    ['sbgB','sbgR','slbB','slbR'].forEach(c => g.select('.'+c).attr('display', showBars?null:'none'));
+    g.selectAll('.sbar').remove();
+    if (showBars) {
+      g.select('.sbgB').attr('width', bw);
+      g.select('.sbgR').attr('width', bw);
+      if (nd.bs) {
+        let bx=6; nd.bs.forEach((p,i) => { if (p<0.005) return;
+          g.insert('rect','.nhit').attr('class','sbar')
+            .attr('x',bx).attr('y',50).attr('width',bw*p).attr('height',5).attr('rx',1)
+            .attr('fill',`rgba(91,163,245,${0.4+p*0.5})`); bx+=bw*p; });
+      }
+      if (nd.rs) {
+        let rx=6; nd.rs.forEach((p,i) => { if (p<0.005) return;
+          g.insert('rect','.nhit').attr('class','sbar')
+            .attr('x',rx).attr('y',59).attr('width',bw*p).attr('height',5).attr('rx',1)
+            .attr('fill',`rgba(240,90,80,${0.4+p*0.5})`); rx+=bw*p; });
+      }
+    }
+
+    // Expand icon
+    g.select('.nicon')
+      .text(nd.isEOG ? '■' : nd.isTerm ? '◆' : nd.children ? '▾' : nd._children ? '↺' : '+')
+      .attr('fill', nd.isEOG ? '#f05a50' : nd.isTerm ? '#e8b84b' : nd.children ? '#4a6a8a' : nd._children ? '#9b72f5' : '#e8b84b');
+  });
+
+  nMrg.transition().duration(DURATION)
+    .attr('transform', hn => `translate(${hn.data.x_new},${hn.data.y_new})`).style('opacity',1);
+  nSel.exit().transition().duration(DURATION)
+    .attr('transform', `translate(${sx0},${sy0})`).style('opacity',0).remove();
+
+  hnodes.forEach(hn => { hn.data.x_cur=hn.data.x_new; hn.data.y_cur=hn.data.y_new; });
+  if (!update._fitted) { update._fitted=true; fitView(false); }
+}
+
+// ── INFO PANEL ─────────────────────────────────────────────────
+function updatePanel(nd) {
+  const el = document.getElementById('lp-info');
+  let h = `<div class="inf-h">State ${nd.stateId} &nbsp;·&nbsp; Round ${nd.round}</div>`;
+
+  // Show whatever keys the state-info object carries, without assuming
+  // they represent aircraft (they could be forces, resources, etc.)
+  if (nd.si && Object.keys(nd.si).length > 0) {
+    Object.entries(nd.si).forEach(([k, v]) => {
+      const kl = k.toLowerCase();
+      const color = kl.includes('blue') ? 'var(--blue)' : kl.includes('red') ? 'var(--red)' : 'var(--text)';
+      const label = k.charAt(0).toUpperCase() + k.slice(1);
+      h += `<div class="inf-row"><span class="inf-k">${label}</span>
+        <span class="inf-v" style="color:${color}">${v !== undefined ? v : '—'}</span></div>`;
+    });
+  }
+
+  if (nd.isEOG) {
+    const u = nd.util ?? 0;
+    const vc = u>0 ? 'var(--green)' : u<0 ? 'var(--red)' : 'var(--muted)';
+    const bc = u>0 ? 'tw' : u<0 ? 'tl' : 'td';
+    const bl = u>0 ? 'BLUE ADVANTAGE' : u<0 ? 'RED ADVANTAGE' : 'STALEMATE';
+    h += `<hr class="dv">`;
+    h += `<div class="inf-row"><span class="inf-k" style="color:var(--red);font-weight:700">MAX ROUNDS REACHED</span>
+      <span class="term-badge teog">${bl}</span></div>`;
+    h += `<div class="inf-row"><span class="inf-k">End-of-Game Payoff</span>
+      <span class="inf-v" style="color:${vc};font-weight:700">${u>0?'+':''}${u}</span></div>`;
+    h += `<div style="font-size:9px;color:var(--muted);margin-top:6px;line-height:1.65">
+      Campaign ended — max rounds exhausted. No further play.<br>
+      Payoff reflects positional advantage at end of campaign.</div>`;
+  } else if (nd.isTerm) {
+    const u = nd.util ?? 0;
+    const bc = u>0?'tw':u<0?'tl':'td', bl = u>0?'BLUE WINS':u<0?'RED WINS':'DRAW';
+    h += `<hr class="dv">`;
+    h += `<div class="inf-row"><span class="inf-k">Outcome</span><span class="term-badge ${bc}">${bl}</span></div>`;
+    h += `<div class="inf-row"><span class="inf-k">Payoff (BLUE)</span>
+      <span class="inf-v" style="color:${u>0?'var(--green)':u<0?'var(--red)':'var(--muted)'}">${u>0?'+':''}${u}</span></div>`;
+  } else {
+    // BLUE strategy
+    h += `<hr class="dv"><div class="strat-block"><span class="sp-head b">BLUE Strategy</span>`;
+    if (nd.bs && nd.blueActs) {
+      nd.blueActs.forEach((act,i) => {
+        const p=nd.bs[i]??0, pct=Math.round(p*100), hi=p>EPSILON;
+        h += `<div class="sa"><span class="sa-l">${abbrev(act)}</span>
+          <div class="sa-bw"><div class="sa-bf" style="width:${pct}%;background:${hi?'rgba(91,163,245,.75)':'rgba(91,163,245,.12)'}"></div></div>
+          <span class="sa-p ${hi?'hi':''}">${pct}%</span></div>`;
+      });
+    } else { h += `<div style="font-size:9px;color:var(--muted);margin-top:4px">No strategy data</div>`; }
+    h += `</div>`;
+
+    // RED strategy
+    h += `<div class="strat-block"><span class="sp-head r">RED Strategy</span>`;
+    if (nd.rs && nd.redActs) {
+      nd.redActs.forEach((act,i) => {
+        const p=nd.rs[i]??0, pct=Math.round(p*100), hi=p>EPSILON;
+        h += `<div class="sa"><span class="sa-l">${abbrev(act)}</span>
+          <div class="sa-bw"><div class="sa-bf" style="width:${pct}%;background:${hi?'rgba(240,90,80,.75)':'rgba(240,90,80,.12)'}"></div></div>
+          <span class="sa-p ${hi?'hi':''}">${pct}%</span></div>`;
+      });
+    } else { h += `<div style="font-size:9px;color:var(--muted);margin-top:4px">No strategy data</div>`; }
+    h += `</div>`;
+
+    // SPNE joint support
+    if (nd.bs && nd.rs) {
+      h += `<hr class="dv"><div style="font:700 9px 'IBM Plex Mono',monospace;letter-spacing:1.5px;
+        text-transform:uppercase;color:var(--gold);margin-bottom:6px">Equilibrium Support</div>`;
+      let any=false;
+      (nd.blueActs||[]).forEach((ba,bi) => {
+        (nd.redActs||[]).forEach((ra,ri) => {
+          const bp=nd.bs[bi]||0, rp=nd.rs[ri]||0;
+          if (bp>EPSILON && rp>EPSILON) {
+            any=true;
+            h += `<div class="inf-row" style="font-size:9px">
+              <span class="inf-k">B:${abbrev(ba)} × R:${abbrev(ra)}</span>
+              <span class="inf-v" style="color:var(--gold)">${Math.round(bp*rp*100)}% joint</span></div>`;
+          }
+        });
+      });
+      if (!any) h += `<div style="font-size:9px;color:var(--muted)">Off-path subgame</div>`;
+    }
+
+    h += `<hr class="dv"><div style="font-size:9px;color:var(--muted)">
+      ${nd.children ? '▾ Click node to collapse' : nd._children ? '↺ Click to restore subtree' : '+ Click to expand one level'}</div>`;
+  }
+  el.innerHTML = h;
+}
+
+// ── FIT VIEW ───────────────────────────────────────────────────
+function fitView(anim) {
+  const hier = d3.hierarchy(ROOT, d => d.children||[]);
+  treeLayout(hier);
+  const ns = hier.descendants();
+  if (!ns.length) return;
+  const xs=ns.map(n=>n.y), ys=ns.map(n=>n.x);
+  const x0=Math.min(...xs)-NW, x1=Math.max(...xs)+NW*2;
+  const y0=Math.min(...ys)-NH*2, y1=Math.max(...ys)+NH*2;
+  const w=x1-x0, h=y1-y0, W=cw(), H=ch();
+  const sc=Math.min(W/w, H/h, 3)*0.86;
+  const tx=(W-w*sc)/2-x0*sc, ty=(H-h*sc)/2-y0*sc;
+  const t=d3.zoomIdentity.translate(tx,ty).scale(sc);
+  anim ? svg.transition().duration(500).call(zoom.transform,t) : svg.call(zoom.transform,t);
+}
+function zoomBy(f) { svg.transition().duration(230).call(zoom.scaleBy,f); }
+
+// ── FOLLOW EQUILIBRIUM PATH ────────────────────────────────────
+function followEquilibrium() {
+  if (!ROOT) return;
+  collapseSubtree(ROOT); ROOT.children=null; ROOT._children=null;
+  function step(n) {
+    if (n.isTerm || !n.bs || !n.rs) { update(n); fitView(true); return; }
+    expand(n);
+    if (!n.children||!n.children.length) { update(n); fitView(true); return; }
+    // Prefer the highest-weight NON-TERMINAL child so we keep drilling
+    // through every round.  Only fall back to a terminal child when there
+    // is no non-terminal candidate in the SPNE support.
+    let best=null, bw=-1;
+    for (const c of n.children) {
+      if (c.isTerm) continue;
+      const w=spneWeight(n,c); if (w>bw){bw=w;best=c;}
+    }
+    if (!best || bw <= EPSILON*EPSILON) {       // all SPNE children are terminal
+      bw=-1;
+      for (const c of n.children) { const w=spneWeight(n,c); if(w>bw){bw=w;best=c;} }
+    }
+    if (best && bw > EPSILON*EPSILON) setTimeout(()=>step(best), DURATION+60);
+    else { update(n); fitView(true); }
+  }
+  step(ROOT);
+}
+
+// ── FILE HANDLING ──────────────────────────────────────────────
+function handleFile(kind, input) {
+  const f=input.files[0]; if(!f) return;
+  const el=document.getElementById('fn-'+kind);
+  el.textContent=f.name; el.classList.add('ok');
+  const r=new FileReader();
+  r.onload=e=>{ rawFiles[kind]=e.target.result;
+    if (rawFiles.json) parseRender(); };
+  r.readAsText(f);
+}
+
+// ── PARSE & RENDER ─────────────────────────────────────────────
+function parseRender() {
+  if (!rawFiles.json) return;
+  try { gameData=JSON.parse(rawFiles.json); } catch(e){ console.error('JSON error:',e); return; }
+  if (rawFiles.blue) stratBlue=parseCSV(rawFiles.blue);
+  if (rawFiles.red)  stratRed =parseCSV(rawFiles.red);
+
+  // Update topbar / meta
+  document.getElementById('tb-name').textContent = gameData.meta?.game||'Air Combat SPNE';
+  const lpm=document.getElementById('lp-meta'); if(lpm) lpm.style.display='';
+  document.getElementById('mi-players').textContent=(gameData.meta?.players||[]).join(' vs ');
+  document.getElementById('mi-rounds').textContent =gameData.meta?.max_rounds??'?';
+  document.getElementById('mi-init').textContent   =gameData.initial_state??'?';
+  document.getElementById('mi-zs').textContent     =gameData.meta?.zero_sum?'Yes':'No';
+  document.getElementById('pill-blue').textContent =(gameData.meta?.players||['BLUE'])[0];
+  document.getElementById('pill-red').textContent  =(gameData.meta?.players||['','RED'])[1];
+
+  // Mark files loaded
+  if (rawFiles.json){ const el=document.getElementById('fn-json'); if(!el.classList.contains('ok')){ el.textContent='(injected)'; el.classList.add('ok'); }}
+  if (rawFiles.blue){ const el=document.getElementById('fn-blue'); if(!el.classList.contains('ok')){ el.textContent='(injected)'; el.classList.add('ok'); }}
+  if (rawFiles.red) { const el=document.getElementById('fn-red');  if(!el.classList.contains('ok')){ el.textContent='(injected)'; el.classList.add('ok'); }}
+
+  update._fitted=false; _uid=0;
+  ROOT=makeNode(gameData.initial_state,1,[],null,null);
+  expand(ROOT);
+}
+
+// ── KEYBOARD ───────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key==='r'||e.key==='R') fitView(true);
+  if (e.key==='f'||e.key==='F') followEquilibrium();
+  if (e.key==='c'||e.key==='C') collapseAll();
+});
+
+// ── BOOT ── (single load listener is in the injected rawFiles block above)
+
+</script>
+</body>
+</html>

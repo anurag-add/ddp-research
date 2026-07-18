@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# 1. Environment Setup
+# Ensure venv10 exists, then activate it
+if [ ! -d "venv10" ]; then
+    echo "⚙️  venv10 not found. Creating virtual environment..."
+    python3 -m venv venv10
+fi
+source venv10/bin/activate
+echo "✅ venv10 activated."

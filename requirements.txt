@@ -1,0 +1,12 @@
+numpy
+scipy
+pandas
+matplotlib
+plotly
+networkx
+pulp
+streamlit
+tqdm
+# Optional solvers used by parts of the pipeline:
+# open_spiel      # provides pyspiel (CFR baselines)
+# LiteEFG         # https://github.com/liamzheng/LiteEFG — built from source

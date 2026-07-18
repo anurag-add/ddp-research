@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "game": "Asymmetric Advantage - 2v1 Aircraft",
+    "players": ["BLUE", "RED"],
+    "zero_sum": true,
+    "max_rounds": 4,
+    "description": [
+      "Two-player zero-sum air combat with asymmetric starting positions.",
+      "BLUE starts with 2 aircraft, RED starts with 1 aircraft.",
+      "",
+      "REALISTIC STRATEGIC DYNAMICS:",
+      "  - BLUE has numerical advantage → can afford patience",
+      "  - RED is disadvantaged → must seek opportunities",
+      "  - Trading 1-for-1 helps RED (blueuces BLUE's advantage)",
+      "  - BLUE wants to avoid trades, preserve advantage",
+      "  - Both players must balance aggression vs. caution",
+      "",
+      "This creates genuine mixed strategies:",
+      "  - RED mixes between aggressive (trying to equalize) and patient (waiting for mistake)",
+      "  - BLUE mixes between aggressive (pressing advantage) and defensive (preserving lead)",
+      "",
+      "More realistic than symmetric games because advantage creates",
+      "natural tension in optimal play."
+    ]
+  },
+
+  "actions": {
+    "BLUE": ["HOLD", "LAUNCH_1", "LAUNCH_2"],
+    "RED": ["HOLD", "LAUNCH_1"]
+  },
+
+  "states": {
+    "S0": {"blue": 0, "red": 0},
+    "S1": {"blue": 0, "red": 1},
+    "S2": {"blue": 1, "red": 0},
+    "S3": {"blue": 1, "red": 1},
+    "S4": {"blue": 2, "red": 0},
+    "S5": {"blue": 2, "red": 1}
+  },
+
+  "initial_state": "S5",
+
+  "terminal_states": [
+    "S0", "S1", "S2", "S4"
+  ],
+
+  "terminal_utilities": {
+    "S0": 0,
+    "S1": -1,
+    "S2": 0.5,
+    "S3": 0,
+    "S4": 1,
+    "S5": 0.3
+  },
+
+  "transitions": {
+    "round_template": {
+      "S5": {
+        "HOLD": {
+          "HOLD": {"S5": 1.0},
+          "LAUNCH_1": {
+            "S4": 0.5,
+            "S5": 0.5
+          }
+        },
+        "LAUNCH_1": {
+          "HOLD": {
+            "S3": 0.6,
+            "S5": 0.4
+          },
+          "LAUNCH_1": {
+            "S2": 0.4,
+            "S3": 0.3,
+            "S4": 0.3
+          }
+        },
+        "LAUNCH_2": {
+          "HOLD": {
+            "S2": 0.7,
+            "S3": 0.2,
+            "S5": 0.1
+          },
+          "LAUNCH_1": {
+            "S0": 0.3,
+            "S2": 0.35,
+            "S3": 0.25,
+            "S4": 0.1
+          }
+        }
+      },
+      "S3": {
+        "HOLD": {
+          "HOLD": {"S3": 1.0},
+          "LAUNCH_1": {
+            "S2": 0.5,
+            "S3": 0.5
+          }
+        },
+        "LAUNCH_1": {
+          "HOLD": {
+            "S1": 0.5,
+            "S3": 0.5
+          },
+          "LAUNCH_1": {
+            "S0": 0.5,
+            "S1": 0.25,
+            "S2": 0.25
+          }
+        }
+      }
+    }
+  }
+}

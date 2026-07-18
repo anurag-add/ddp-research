@@ -1,0 +1,120 @@
+{
+  "meta": {
+    "game": "single aircraft vs 2 aircraft",
+    "players": [
+      "BLUE",
+      "RED"
+    ],
+    "zero_sum": true,
+    "max_rounds": 5
+  },
+  "actions": {
+    "BLUE": [
+      "HOLD",
+      "LAUNCH_1"
+    ],
+    "RED": [
+      "HOLD",
+      "LAUNCH_1",
+      "LAUNCH_2"
+    ]
+  },
+  "states": {
+    "S0": {
+      "blue": 0,
+      "red": 0
+    },
+    "S1": {
+      "blue": 0,
+      "red": 1
+    },
+    "S2": {
+      "blue": 0,
+      "red": 2
+    },
+    "S3": {
+      "blue": 1,
+      "red": 0
+    },
+    "S4": {
+      "blue": 1,
+      "red": 1
+    },
+    "S5": {
+      "blue": 1,
+      "red": 2
+    }
+  },
+  "initial_state": "S5",
+  "terminal_states": [
+    "S0",
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "terminal_utilities": {
+    "S0": 0,
+    "S1": -1,
+    "S2": -2,
+    "S3": 1,
+    "S4": 0,
+    "S5": -1
+  },
+  "transitions": {
+    "round_template": {
+      "S4": {
+        "HOLD": {
+          "HOLD": {
+            "S4": 1
+          },
+          "LAUNCH_1": {
+            "S1": 0.8,
+            "S4": 0.2
+          }
+        },
+        "LAUNCH_1": {
+          "HOLD": {
+            "S3": 0.8,
+            "S4": 0.2
+          },
+          "LAUNCH_1": {
+            "S0": 0.5,
+            "S3": 0.2,
+            "S1": 0.3
+          }
+        }
+      },
+      "S5": {
+        "HOLD": {
+          "HOLD": {
+            "S5": 1
+          },
+          "LAUNCH_1": {
+            "S2": 0.8,
+            "S4": 0.2
+          },
+          "LAUNCH_2": {
+            "S2": 0.7,
+            "S1": 0.3
+          }
+        },
+        "LAUNCH_1": {
+          "HOLD": {
+            "S4": 0.8,
+            "S2": 0.2
+          },
+          "LAUNCH_1": {
+            "S1": 0.8,
+            "S2": 0.1,
+            "S4": 0.1
+          },
+          "LAUNCH_2": {
+            "S2": 0.7,
+            "S1": 0.2,
+            "S3": 0.1
+          }
+        }
+      }
+    }
+  }
+}

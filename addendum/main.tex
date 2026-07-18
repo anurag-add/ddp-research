@@ -1,0 +1,360 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,longtable,caption,float,enumitem}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\definecolor{iitblue}{RGB}{46,49,146}
+\definecolor{iitnavy}{RGB}{20,22,90}
+\definecolor{iitred}{RGB}{192,0,0}
+\definecolor{softgrey}{RGB}{244,245,250}
+\hypersetup{colorlinks=true,linkcolor=iitblue,urlcolor=iitblue,citecolor=iitblue}
+\captionsetup{font=small,labelfont={bf,color=iitblue}}
+\newtcolorbox{resultbox}[1]{colback=softgrey,colframe=iitblue,boxrule=0.8pt,
+  arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,title={#1},fonttitle=\bfseries\color{white},
+  coltitle=white,colbacktitle=iitblue}
+\setlength{\parskip}{0.5em}\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{document}
+\begin{titlepage}\centering
+{\color{iitblue}\rule{\linewidth}{2pt}}\\[1.2em]
+{\Huge\bfseries\color{iitnavy} Results Addendum:\\[0.3em]
+SPNE Solutions of Four Air-Combat Game Trees}\\[1.0em]
+{\large Tables, Equilibrium Figures, Stage Games, and Tool Visualizations}\\[0.6em]
+{\color{iitblue}\rule{\linewidth}{1pt}}\\[1.4em]
+{\large Companion to the DDP Report \quad$\bullet$\quad AI for Security Planning (Part~II)}\\[0.5em]
+\textit{Game-Theoretic Approach to Multi-Round, Simultaneous-Move, Imperfect-Information Combat}\\[2em]
+\begin{tabular}{rl}
+\textbf{Solver:} & Exact SPNE via backward induction + zero-sum stage-game LP\\
+\textbf{Games solved:} & 4 (1v1, 2v1, 2v2, 4v4)\\
+\textbf{Visual tools:} & IIEFG game-tree visualizer, optimal-path viewer, JSON builder\\
+\end{tabular}\\[2em]
+{\color{iitblue}\rule{\linewidth}{2pt}}
+\vfill {\small Generated artifact: equilibria, figures, and screenshots are computed directly from the
+uploaded JSON game specifications.}
+\end{titlepage}
+\tableofcontents\newpage
+
+
+\section{Introduction and Objective}
+This document reports the complete solution of four air-combat games supplied as JSON
+specifications, together with genuine screenshots of the accompanying HTML visualization tools.
+Each game is a two-player, zero-sum, finite-horizon stochastic game with \emph{simultaneous} moves
+each round -- an imperfect-information extensive-form game (IIEFG). For every game we compute the
+exact \textbf{subgame-perfect Nash equilibrium (SPNE)} by backward induction, report the game value
+and the full mixed-strategy profile at every reachable information set, and render the equilibrium on
+the game tree.
+
+\textbf{Deliverables.} (i) the SPNE value and strategies for each game; (ii) equilibrium game-tree
+figures and root stage-game payoff matrices; (iii) extensive-form sub-tree diagrams showing the
+information-set / simultaneity structure; (iv) screenshots of the supplied IIEFG visualizer rendering
+each game with the computed strategies loaded; and (v) this report as a compilable \LaTeX{} folder
+plus PDF, ready to fold into the main report and presentation.
+
+\section{Model and Method}
+\subsection{Game model}
+A game is a tuple $\langle \mathcal{S}, s_0, \mathcal{A}_{\text{B}}, \mathcal{A}_{\text{R}}, P, u, T\rangle$:
+$\mathcal{S}$ are states encoding the surviving aircraft counts $(\text{blue},\text{red})$; $s_0$ is the
+initial state; each round both players pick an action \emph{simultaneously} from the actions legal at
+the current state (richer fleets unlock more launch configurations); $P(s'\mid s,a_{\text{B}},a_{\text{R}})$
+is the stochastic transition kernel; $u(s)$ is the terminal utility; and $T$ is the horizon
+(\texttt{max\_rounds}). The game is zero-sum: one player \emph{maximises} $u$ and the other minimises it.
+We auto-detect the maximiser as the side that survives in the highest-utility terminal state (BLUE for
+the 1v1, 2v1 and 4v4 games; RED for the 2v2 game, whose utilities are written from RED's perspective).
+
+\subsection{Backward-induction SPNE}
+Every pair $(s,t)$ of state and round index is a proper subgame. Writing $V(s,t)$ for its value,
+\[
+V(s,t)=\operatorname{val}\Big[\, M^{s,t}_{a_{\text{B}},a_{\text{R}}}\Big],\qquad
+M^{s,t}_{a_{\text{B}},a_{\text{R}}}=\sum_{s'} P(s'\mid s,a_{\text{B}},a_{\text{R}})\,V(s',t+1),
+\]
+with $V(s,t)=u(s)$ at terminal states or at $t>T$. The stage value $\operatorname{val}[\cdot]$ is the
+value of the zero-sum matrix game $M^{s,t}$, obtained by linear programming
+(\texttt{scipy.optimize.linprog}, HiGHS): the maximiser solves
+$\max_x \min_j (x^{\!\top}M)_j$ and the minimiser the dual, yielding both players' mixed strategies and a
+common value. Because the stage games are solved exactly, the resulting profile is an exact SPNE; on the
+equilibrium path it coincides with the Nash strategies a converged CFR run would produce, while differing
+off-path (where CFR need not be optimal).
+
+\subsection{Toolchain}
+The pipeline is: (1) a domain-agnostic Python solver (\texttt{solver.py}); (2) a Matplotlib renderer
+(\texttt{render.py}) producing the equilibrium lattice, the root payoff heat-map and the round-1
+extensive-form sub-tree; and (3) a Playwright/Chromium driver (\texttt{shots.py}) that loads each game
+and the computed strategy CSVs into the supplied HTML tools and screenshots the live render. The three
+HTML tools are shown below.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.86\linewidth]{figures/tool_json_builder.png}
+\caption{Supplied JSON configuration builder (CompEcon Security-Games module): mission parameters, fleet composition and terminal utilities that generate the game specification.}\label{fig:builder}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.96\linewidth]{figures/tool_asymmetric_advantage_hover.png}
+\caption{The supplied IIEFG game-tree visualizer rendering the 2v1 game with the SPNE strategies loaded (sidebar confirms RED~$\checkmark$ / BLUE~$\checkmark$). Nodes show state and surviving counts; gold nodes are terminals with utilities; each edge is one action pair with its transition probability.}\label{fig:tool-overview}
+\end{figure}
+
+\section{Summary of Results}
+Table~\ref{tab:summary} collects the headline numbers. Two games (1v1, 2v2, 4v4) have pure root
+equilibria; the 2v1 game exhibits genuine mixing. The 4v4 value is exactly zero by symmetry.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lccccccc@{}}\toprule
+Game & Init & Rounds & States & Actions & Max\textsuperscript{r} & Root value & Root profile\\\midrule
+
+Mutual Destruction 1v1 & S3 & 3 & 4 & 2/2 & BLUE & $-0.8750$ & pure\\
+
+Asymmetric 2v1 & S5 & 5 & 6 & 3/2 & BLUE & $+0.3885$ & \textbf{mixed}\\
+
+Air War 2v2 & S8 & 5 & 9 & 3/3 & RED & $-0.0749$ & pure\\
+
+4v4 Air Combat & S44 & 4 & 25 & 11/11 & BLUE & $+0.0000$ & pure\\
+
+\bottomrule\end{tabular}
+\caption{Headline SPNE results. ``Actions'' is BLUE/RED action-set size; ``Max\textsuperscript{r}'' is
+the maximising player; a positive value favours that player.}\label{tab:summary}\end{table}
+
+\section{Mutual Destruction Risk --- 1v1}
+
+Two-player zero-sum air combat with severe mutual destruction penalty. Each player has exactly one aircraft, and the severe penalty on mutual destruction is what shapes the equilibrium.
+
+\begin{resultbox}{SPNE result}Maximiser: \textbf{BLUE}\quad$\bullet$\quad Root $V(S3)=\mathbf{-0.8750}$\quad$\bullet$\quad 3 proper sub-games\\[2pt]Root BLUE: HOLD: 1.000\\Root RED:\ LAUNCH\_1: 1.000\end{resultbox}
+
+The root value is $V(S_3)=-0.875$: a \emph{pure}-strategy equilibrium in which \textbf{BLUE holds} and \textbf{RED launches} in every round. Although the force structure is symmetric (1 vs.\ 1), the payoffs are not: the mutual-kill state $S_0$ carries $-2$, which in a zero-sum game is a $+2$ \emph{reward} for RED. RED's \texttt{LAUNCH} therefore column-dominates \texttt{HOLD}, and BLUE's best response is to hold, absorbing the $-1.9$ mutual-launch cell only as an off-path threat. The threat alone lets RED extract value from BLUE, and the loss \emph{deepens} with the horizon ($-0.50,-0.75,-0.875$ at $3,2,1$ rounds remaining) because more rounds give RED more chances to coerce. This reproduces the hand-analysis prediction: a catastrophic-penalty symmetric game yields a pure $(\text{HOLD},\text{LAUNCH})$ equilibrium, \emph{not} mixing.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.96\linewidth]{figures/tool_mutual_destruction_hover.png}
+\caption{Supplied IIEFG visualizer: live render of the Mutual Destruction Risk (1v1) game with the computed SPNE strategies loaded.}\label{fig:mutual_destruction-tool}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{figures/mutual_destruction_tree.png}
+\caption{SPNE game graph for Mutual Destruction Risk (1v1). Columns are rounds; bright blue edges are the equilibrium path with width proportional to reach probability; gold nodes are terminals (with utility), blue nodes show the subgame value $V$.}\label{fig:mutual_destruction-tree}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{figures/mutual_destruction_heatmap.png}
+\caption{Root stage game for Mutual Destruction Risk (1v1): continuation-value matrix (BLUE-payoff units) with the SPNE mixtures in the tick labels; green cells mark the equilibrium support.}\label{fig:mutual_destruction-heat}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{figures/mutual_destruction_efg.png}
+\caption{Round-1 extensive form from the initial state of Mutual Destruction Risk (1v1): BLUE decision $\to$ RED information set (dashed box = simultaneity) $\to$ chance $\to$ next state, annotated with equilibrium probabilities $\sigma$.}\label{fig:mutual_destruction-efg}
+\end{figure}
+
+\begin{longtable}{@{}llr p{4.3cm} p{4.3cm}@{}}
+\caption{Complete SPNE strategy profile for Mutual Destruction Risk (1v1): every reachable $(\text{state},\text{round})$ sub-game with both players' mixed strategies and the subgame value.}\label{tab:mutual_destruction}\\
+\toprule State & Rnd & $V$ & BLUE mixed strategy & RED mixed strategy\\ \midrule
+\endfirsthead \toprule State & Rnd & $V$ & BLUE strategy & RED strategy\\ \midrule \endhead
+S3 & 1 & -0.875 & HOLD: 1.000 & LAUNCH\_1: 1.000\\
+S3 & 2 & -0.750 & HOLD: 1.000 & LAUNCH\_1: 1.000\\
+S3 & 3 & -0.500 & HOLD: 1.000 & LAUNCH\_1: 1.000\\
+\bottomrule\end{longtable}
+
+\clearpage
+
+\section{Asymmetric Advantage --- 2v1}
+
+Two-player zero-sum air combat with asymmetric starting positions. BLUE starts with 2 aircraft, RED starts with 1 aircraft. 
+
+\begin{resultbox}{SPNE result}Maximiser: \textbf{BLUE}\quad$\bullet$\quad Root $V(S5)=\mathbf{+0.3885}$\quad$\bullet$\quad 9 proper sub-games\\[2pt]Root BLUE: HOLD: 0.271, LAUNCH\_2: 0.729\\Root RED:\ HOLD: 0.998, LAUNCH\_1: 0.002\end{resultbox}
+
+The root value is $V(S_5)=+0.389$ and the equilibrium is genuinely \emph{mixed}. At the $2$-vs-$1$ state $S_5$, BLUE randomises $\{\text{HOLD}:0.27,\ \text{LAUNCH\_2}:0.73\}$ in every round, while RED, holding the weaker hand, mostly waits but becomes \emph{progressively more aggressive as the deadline nears} ($\Pr[\text{RED LAUNCH}]$ rises from $0.00$ in round~1 to $0.18$ in round~5). Once the fight equalises to $S_3$ ($1$ vs.\ $1$) both sides hold and the sub-game value is $0$. The mixing is real because BLUE is indifferent between pressing its salvo (reaching a decisive $S_2/S_4$ win) and preserving its lead -- exactly the asymmetry-driven tension characteristic of such games.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.96\linewidth]{figures/tool_asymmetric_advantage_hover.png}
+\caption{Supplied IIEFG visualizer: live render of the Asymmetric Advantage (2v1) game with the computed SPNE strategies loaded.}\label{fig:asymmetric_advantage-tool}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{figures/asymmetric_advantage_tree.png}
+\caption{SPNE game graph for Asymmetric Advantage (2v1). Columns are rounds; bright blue edges are the equilibrium path with width proportional to reach probability; gold nodes are terminals (with utility), blue nodes show the subgame value $V$.}\label{fig:asymmetric_advantage-tree}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{figures/asymmetric_advantage_heatmap.png}
+\caption{Root stage game for Asymmetric Advantage (2v1): continuation-value matrix (BLUE-payoff units) with the SPNE mixtures in the tick labels; green cells mark the equilibrium support.}\label{fig:asymmetric_advantage-heat}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{figures/asymmetric_advantage_efg.png}
+\caption{Round-1 extensive form from the initial state of Asymmetric Advantage (2v1): BLUE decision $\to$ RED information set (dashed box = simultaneity) $\to$ chance $\to$ next state, annotated with equilibrium probabilities $\sigma$.}\label{fig:asymmetric_advantage-efg}
+\end{figure}
+
+\begin{longtable}{@{}llr p{4.3cm} p{4.3cm}@{}}
+\caption{Complete SPNE strategy profile for Asymmetric Advantage (2v1): every reachable $(\text{state},\text{round})$ sub-game with both players' mixed strategies and the subgame value.}\label{tab:asymmetric_advantage}\\
+\toprule State & Rnd & $V$ & BLUE mixed strategy & RED mixed strategy\\ \midrule
+\endfirsthead \toprule State & Rnd & $V$ & BLUE strategy & RED strategy\\ \midrule \endhead
+S5 & 1 & +0.389 & HOLD: 0.271, LAUNCH\_2: 0.729 & HOLD: 0.998, LAUNCH\_1: 0.002\\
+S3 & 2 & +0.000 & HOLD: 1.000 & HOLD: 1.000\\
+S5 & 2 & +0.388 & HOLD: 0.270, LAUNCH\_2: 0.730 & HOLD: 0.993, LAUNCH\_1: 0.007\\
+S3 & 3 & +0.000 & HOLD: 1.000 & HOLD: 1.000\\
+S5 & 3 & +0.386 & HOLD: 0.267, LAUNCH\_2: 0.733 & HOLD: 0.981, LAUNCH\_1: 0.019\\
+S3 & 4 & +0.000 & HOLD: 1.000 & HOLD: 1.000\\
+S5 & 4 & +0.380 & HOLD: 0.258, LAUNCH\_2: 0.742 & HOLD: 0.943, LAUNCH\_1: 0.057\\
+S3 & 5 & +0.000 & HOLD: 1.000 & HOLD: 1.000\\
+S5 & 5 & +0.362 & HOLD: 0.231, LAUNCH\_2: 0.769 & HOLD: 0.824, LAUNCH\_1: 0.176\\
+\bottomrule\end{longtable}
+
+\clearpage
+
+\section{Air War (Variable Horizon) --- 2v2}
+
+Two-player zero-sum air combat game. Both sides start with 2 aircraft. Simultaneous moves each round (RED moves first, BLUE moves without observing RED).
+
+\begin{resultbox}{SPNE result}Maximiser: \textbf{RED}\quad$\bullet$\quad Root $V(S8)=\mathbf{-0.0749}$\quad$\bullet$\quad 17 proper sub-games\\[2pt]Root BLUE: LAUNCH\_2: 1.000\\Root RED:\ LAUNCH\_2: 1.000\end{resultbox}
+
+The root value is $V(S_8)=-0.075$. Here RED is the maximiser (the $2$-vs-$0$ state $S_6$ pays $+2$), so a small \emph{negative} value indicates a slight structural edge for BLUE from the symmetric $2$-vs-$2$ start. The root equilibrium is pure: both sides fire their full salvo (\texttt{LAUNCH\_2}). The game ships a \texttt{round\_1} override that is identical to the template for $S_8$, so the opening round behaves like any other; the near-zero value reflects an almost-balanced kernel with a marginal BLUE advantage in the off-diagonal transitions.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.96\linewidth]{figures/tool_air_war_2v2_hover.png}
+\caption{Supplied IIEFG visualizer: live render of the Air War, Variable Horizon (2v2) game with the computed SPNE strategies loaded.}\label{fig:air_war_2v2-tool}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{figures/air_war_2v2_tree.png}
+\caption{SPNE game graph for Air War, Variable Horizon (2v2). Columns are rounds; bright blue edges are the equilibrium path with width proportional to reach probability; gold nodes are terminals (with utility), blue nodes show the subgame value $V$.}\label{fig:air_war_2v2-tree}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{figures/air_war_2v2_heatmap.png}
+\caption{Root stage game for Air War, Variable Horizon (2v2): continuation-value matrix (BLUE-payoff units) with the SPNE mixtures in the tick labels; green cells mark the equilibrium support.}\label{fig:air_war_2v2-heat}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{figures/air_war_2v2_efg.png}
+\caption{Round-1 extensive form from the initial state of Air War, Variable Horizon (2v2): BLUE decision $\to$ RED information set (dashed box = simultaneity) $\to$ chance $\to$ next state, annotated with equilibrium probabilities $\sigma$.}\label{fig:air_war_2v2-efg}
+\end{figure}
+
+\begin{longtable}{@{}llr p{4.3cm} p{4.3cm}@{}}
+\caption{Complete SPNE strategy profile for Air War, Variable Horizon (2v2): every reachable $(\text{state},\text{round})$ sub-game with both players' mixed strategies and the subgame value.}\label{tab:air_war_2v2}\\
+\toprule State & Rnd & $V$ & BLUE mixed strategy & RED mixed strategy\\ \midrule
+\endfirsthead \toprule State & Rnd & $V$ & BLUE strategy & RED strategy\\ \midrule \endhead
+S8 & 1 & -0.075 & LAUNCH\_2: 1.000 & LAUNCH\_2: 1.000\\
+S4 & 2 & -0.100 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S5 & 2 & -0.930 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S7 & 2 & +0.870 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S8 & 2 & -0.074 & LAUNCH\_2: 1.000 & LAUNCH\_2: 1.000\\
+S4 & 3 & -0.100 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S5 & 3 & -0.930 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S7 & 3 & +0.870 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S8 & 3 & -0.072 & LAUNCH\_2: 1.000 & LAUNCH\_2: 1.000\\
+S4 & 4 & -0.100 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S5 & 4 & -0.930 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S7 & 4 & +0.870 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S8 & 4 & -0.060 & LAUNCH\_2: 1.000 & LAUNCH\_2: 1.000\\
+S4 & 5 & -0.100 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S5 & 5 & -0.900 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S7 & 5 & +0.900 & LAUNCH\_1: 1.000 & LAUNCH\_1: 1.000\\
+S8 & 5 & -0.000 & LAUNCH\_2: 1.000 & LAUNCH\_2: 1.000\\
+\bottomrule\end{longtable}
+
+\clearpage
+
+\section{4v4 Air Combat --- 11-Action Loadout}
+
+Two-player zero-sum air combat. Each side starts with 4 aircraft. 11 actions: HOLD + 2 configs per 1-ac, 3 per 2-ac, 2 per 3-ac, 3 per 4-ac. Multiple missile configurations per aircraft count expose genuine loadout tradeoffs.
+
+\begin{resultbox}{SPNE result}Maximiser: \textbf{BLUE}\quad$\bullet$\quad Root $V(S44)=\mathbf{+0.0000}$\quad$\bullet$\quad 43 proper sub-games\\[2pt]Root BLUE: LAUNCH\_4\_HB\_MS: 1.000\\Root RED:\ LAUNCH\_4\_HB\_MS: 1.000\end{resultbox}
+
+The root value is \emph{exactly} $V(S_{44})=0.0000$ -- the unique correct answer for a fully symmetric duel, and a strong validation of the solver. The whole value field is antisymmetric, $V(S_{ij})=-V(S_{ji})$ (e.g.\ $V(S_{43})=+0.443=-V(S_{34})$, $V(S_{31})=+0.643=-V(S_{13})$), visible as the mirror symmetry of the lattice about its centre line. With $11$ missile-loadout actions the optimal opening is the maximal-firepower heavy salvo \texttt{LAUNCH\_4\_HB\_MS} for both sides; despite the large action set ($43$ proper sub-games) the equilibrium opening is pure.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{figures/air_combat_4v4_tree.png}
+\caption{SPNE game graph for 4v4 Air Combat, 11-Action Loadout. Columns are rounds; bright blue edges are the equilibrium path with width proportional to reach probability; gold nodes are terminals (with utility), blue nodes show the subgame value $V$.}\label{fig:air_combat_4v4-tree}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{figures/air_combat_4v4_heatmap.png}
+\caption{Root stage game for 4v4 Air Combat, 11-Action Loadout: continuation-value matrix (BLUE-payoff units) with the SPNE mixtures in the tick labels; green cells mark the equilibrium support.}\label{fig:air_combat_4v4-heat}
+\end{figure}
+
+\begin{longtable}{@{}llr p{4.3cm} p{4.3cm}@{}}
+\caption{SPNE strategies for representative 4v4 sub-games (symmetric pairs shown together). Full tables for all 43 sub-games are in \texttt{data/air\_combat\_4v4\_strategies.csv}.}\label{tab:air_combat_4v4}\\
+\toprule State & Rnd & $V$ & BLUE mixed strategy & RED mixed strategy\\ \midrule
+\endfirsthead \toprule State & Rnd & $V$ & BLUE strategy & RED strategy\\ \midrule \endhead
+S44 & 1 & +0.000 & LAUNCH\_4\_HB\_MS: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S11 & 2 & +0.000 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S12 & 2 & -0.334 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_2\_4HG: 1.000\\
+S13 & 2 & -0.643 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_3\_HB\_MR: 1.000\\
+S21 & 2 & +0.334 & LAUNCH\_2\_4HG: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S22 & 2 & -0.000 & LAUNCH\_2\_4HG: 1.000 & LAUNCH\_2\_4HG: 1.000\\
+S24 & 2 & -0.485 & HOLD: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S31 & 2 & +0.643 & LAUNCH\_3\_HB\_MR: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S33 & 2 & +0.000 & LAUNCH\_3\_HB\_MR: 1.000 & LAUNCH\_3\_HB\_MR: 1.000\\
+S34 & 2 & -0.443 & LAUNCH\_1\_4SS: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S42 & 2 & +0.485 & HOLD: 0.778, LAUNCH\_4\_HB\_MS: 0.222 & HOLD: 1.000\\
+S43 & 2 & +0.443 & LAUNCH\_4\_HB\_MS: 1.000 & LAUNCH\_1\_4SS: 1.000\\
+S44 & 2 & -0.000 & LAUNCH\_4\_HB\_MS: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S11 & 3 & +0.000 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S12 & 3 & -0.312 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_2\_4HG: 1.000\\
+S13 & 3 & -0.632 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_3\_HB\_MR: 1.000\\
+S21 & 3 & +0.312 & LAUNCH\_2\_4HG: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S22 & 3 & +0.000 & LAUNCH\_2\_4HG: 1.000 & LAUNCH\_2\_4HG: 1.000\\
+S24 & 3 & -0.485 & HOLD: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S31 & 3 & +0.632 & LAUNCH\_3\_HB\_MR: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S33 & 3 & -0.000 & LAUNCH\_3\_HB\_MR: 1.000 & LAUNCH\_3\_HB\_MR: 1.000\\
+S34 & 3 & -0.379 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S42 & 3 & +0.485 & HOLD: 0.568, LAUNCH\_4\_HB\_MS: 0.432 & HOLD: 1.000\\
+S43 & 3 & +0.379 & LAUNCH\_4\_HB\_MS: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S44 & 3 & -0.000 & LAUNCH\_4\_HB\_MS: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S11 & 4 & +0.000 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S12 & 4 & -0.249 & LAUNCH\_1\_2HG: 1.000 & LAUNCH\_2\_4HG: 1.000\\
+S13 & 4 & -0.553 & HOLD: 1.000 & LAUNCH\_3\_HB\_MR: 1.000\\
+S21 & 4 & +0.249 & LAUNCH\_2\_4HG: 1.000 & LAUNCH\_1\_2HG: 1.000\\
+S22 & 4 & -0.000 & LAUNCH\_2\_4HG: 1.000 & LAUNCH\_2\_4HG: 1.000\\
+S24 & 4 & -0.485 & HOLD: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S31 & 4 & +0.553 & LAUNCH\_3\_HB\_MR: 1.000 & HOLD: 1.000\\
+S33 & 4 & -0.000 & LAUNCH\_3\_HB\_MR: 1.000 & LAUNCH\_3\_HB\_MR: 1.000\\
+S34 & 4 & -0.127 & LAUNCH\_2\_4HG: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+S42 & 4 & +0.485 & LAUNCH\_4\_HB\_MS: 1.000 & HOLD: 1.000\\
+S43 & 4 & +0.128 & LAUNCH\_4\_HB\_MS: 1.000 & LAUNCH\_2\_4HG: 1.000\\
+S44 & 4 & -0.000 & LAUNCH\_4\_HB\_MS: 1.000 & LAUNCH\_4\_HB\_MS: 1.000\\
+\bottomrule\end{longtable}
+
+\clearpage
+
+\section{Discussion}
+\textbf{When does mixing arise?} Across the four games, mixing appears only in the 2v1 \emph{asymmetric}
+game. The 1v1 and 2v2 games -- although structurally symmetric in force -- have pure equilibria, and the
+4v4 game is pure despite $11$ actions. This matches the qualitative prediction for these games: short-horizon,
+symmetric combat tends to collapse to ``first-strike'' pure play, whereas a genuine \emph{asymmetry}
+(here a numerical advantage) creates the indifference needed for a mixed equilibrium.
+
+\textbf{Horizon effects.} The solver exposes how strategies evolve with the remaining horizon. In the
+2v1 game RED's launch probability climbs as the deadline approaches ($0.00\to0.18$), the disadvantaged
+side gambling late; in the 1v1 game BLUE's loss worsens with more rounds because the destruction threat
+compounds. Both are visible directly in the per-round strategy tables.
+
+\textbf{Validation.} The 4v4 root value is exactly $0$ and the entire value field is antisymmetric,
+$V(S_{ij})=-V(S_{ji})$; the mutual-destruction result reproduces the hand-predicted pure
+$(\text{HOLD},\text{LAUNCH})$ equilibrium. These independent checks confirm the solver.
+
+\textbf{SPNE vs.\ CFR.} On the equilibrium path the SPNE strategies reported here are the Nash strategies
+a converged CFR run targets; the two methods are expected to agree on-path and may differ off-path, where
+SPNE remains optimal. The supplied visualizer's ``optimal path'' mode traces the highest-probability
+action at each information set, i.e.\ the on-path projection of exactly these strategies.
+
+\section{Conclusion}
+All four supplied games were solved to exact subgame perfection, visualised on their game trees, and
+rendered through the supplied IIEFG tools. The headline equilibria are: a coercive pure loss of
+$-0.875$ for BLUE under the mutual-destruction threat; a genuinely mixed $+0.389$ for the advantaged
+BLUE in the 2v1 game; a near-balanced $-0.075$ (slight BLUE edge) in the symmetric 2v2 game; and an
+exactly balanced $0.000$ in the symmetric 4v4 duel. The accompanying \LaTeX{} folder, figures and data
+files can be dropped directly into the main DDP report and presentation.
+
+\appendix\section{Reproduction and File Manifest}
+\textbf{Solve / render / screenshot.}\\
+\texttt{python3 solver.py <game.json>}\quad-- prints the root value;\\
+\texttt{python3 render.py}\quad-- regenerates all Matplotlib figures and \texttt{data/};\\
+\texttt{python3 shots.py}\quad-- regenerates the live tool screenshots (Playwright/Chromium).
+
+\textbf{Folder contents.}
+\begin{itemize}[nosep]
+\item \texttt{report.tex}, \texttt{report.pdf} -- this document.
+\item \texttt{solver.py}, \texttt{render.py}, \texttt{shots.py} -- the pipeline.
+\item \texttt{games/} -- the four input JSON specifications.
+\item \texttt{figures/} -- equilibrium lattices, heat-maps, EFG sub-trees, and tool screenshots.
+\item \texttt{data/} -- per-game strategy CSVs and \texttt{summary.json}.
+\end{itemize}
+\end{document}

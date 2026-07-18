@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "game": "Mutual Destruction Risk - 1v1 Aircraft",
+    "players": ["BLUE", "RED"],
+    "zero_sum": true,
+    "max_rounds": 3,
+    "description": [
+      "Two-player zero-sum air combat with severe mutual destruction penalty.",
+      "Each player has exactly 1 aircraft.",
+      "KEY MECHANICS:",
+      "  - Launching against a holding opponent: 50% success (balanced)",
+      "  - Mutual launch: 95% both destroyed with SEVERE penalty (-2 utility)",
+      "  - Holding creates continuation value and avoids mutual destruction",
+      "  - More rounds allow for strategic patience",
+      "This creates genuine mixed strategy where players must weigh",
+      "the risk of catastrophic mutual destruction vs. waiting for opportunity."
+    ]
+  },
+
+  "actions": {
+    "BLUE": ["HOLD", "LAUNCH_1"],
+    "RED": ["HOLD", "LAUNCH_1"]
+  },
+
+  "states": {
+    "S0": {"blue": 0, "red": 0},
+    "S1": {"blue": 0, "red": 1},
+    "S2": {"blue": 1, "red": 0},
+    "S3": {"blue": 1, "red": 1}
+  },
+
+  "initial_state": "S3",
+
+  "terminal_states": [
+    "S0", "S1", "S2"
+  ],
+
+  "terminal_utilities": {
+    "S0": -2.0,
+    "S1": -1.0,
+    "S2": 1.0,
+    "S3": 0
+  },
+
+  "transitions": {
+    "round_template": {
+      "S3": {
+        "HOLD": {
+          "HOLD": {
+            "S3": 1.0
+          },
+          "LAUNCH_1": {
+            "S1": 0.5,
+            "S3": 0.5
+          }
+        },
+        "LAUNCH_1": {
+          "HOLD": {
+            "S2": 0.5,
+            "S3": 0.5
+          },
+          "LAUNCH_1": {
+            "S0": 0.95,
+            "S1": 0.025,
+            "S2": 0.025
+          }
+        }
+      }
+    }
+  }
+}

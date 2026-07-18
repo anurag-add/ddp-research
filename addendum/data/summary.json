@@ -1,0 +1,100 @@
+{
+  "mutual_destruction": {
+    "name": "Mutual Destruction Risk - 1v1 Aircraft",
+    "players": [
+      "BLUE",
+      "RED"
+    ],
+    "zero_sum": true,
+    "max_rounds": 3,
+    "n_states": 4,
+    "n_terminal": 3,
+    "n_actions_blue": 2,
+    "n_actions_red": 2,
+    "maximizer": "BLUE",
+    "root_state": "S3",
+    "root_value": -0.875,
+    "n_subgames": 3,
+    "root_blue": {
+      "HOLD": 1.0
+    },
+    "root_red": {
+      "LAUNCH_1": 1.0
+    },
+    "onpath_nodes": 7
+  },
+  "asymmetric_advantage": {
+    "name": "Asymmetric Advantage - 2v1 Aircraft",
+    "players": [
+      "BLUE",
+      "RED"
+    ],
+    "zero_sum": true,
+    "max_rounds": 5,
+    "n_states": 6,
+    "n_terminal": 4,
+    "n_actions_blue": 3,
+    "n_actions_red": 2,
+    "maximizer": "BLUE",
+    "root_state": "S5",
+    "root_value": 0.3885,
+    "n_subgames": 9,
+    "root_blue": {
+      "HOLD": 0.271,
+      "LAUNCH_2": 0.729
+    },
+    "root_red": {
+      "HOLD": 0.998,
+      "LAUNCH_1": 0.002
+    },
+    "onpath_nodes": 26
+  },
+  "air_war_2v2": {
+    "name": "Air War Game (Variable Horizon)",
+    "players": [
+      "RED",
+      "BLUE"
+    ],
+    "zero_sum": true,
+    "max_rounds": 5,
+    "n_states": 9,
+    "n_terminal": 5,
+    "n_actions_blue": 3,
+    "n_actions_red": 3,
+    "maximizer": "RED",
+    "root_state": "S8",
+    "root_value": -0.0749,
+    "n_subgames": 17,
+    "root_blue": {
+      "LAUNCH_2": 1.0
+    },
+    "root_red": {
+      "LAUNCH_2": 1.0
+    },
+    "onpath_nodes": 24
+  },
+  "air_combat_4v4": {
+    "name": "4v4 Air Combat \u2014 Extended Missile Loadout (11 Actions)",
+    "players": [
+      "BLUE",
+      "RED"
+    ],
+    "zero_sum": true,
+    "max_rounds": 4,
+    "n_states": 25,
+    "n_terminal": 11,
+    "n_actions_blue": 11,
+    "n_actions_red": 11,
+    "maximizer": "BLUE",
+    "root_state": "S44",
+    "root_value": 0.0,
+    "n_subgames": 43,
+    "root_blue": {
+      "LAUNCH_4_HB_MS": 1.0
+    },
+    "root_red": {
+      "LAUNCH_4_HB_MS": 1.0
+    },
+    "onpath_nodes": 32
+  }
+}
