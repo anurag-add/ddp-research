@@ -9,6 +9,8 @@
 
 **Author:** Anurag Deshpande · **Supervisor:** Prof. Swaprava Nath (CSE) · Centre for Machine Intelligence and Data Science, IIT Bombay
 
+**📄 Project page: [anurag-add.github.io/ddp-thesis](https://anurag-add.github.io/ddp-thesis/)**
+
 ---
 
 ## Motivation
